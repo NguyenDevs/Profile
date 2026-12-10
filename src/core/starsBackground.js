@@ -58,17 +58,25 @@ export function createStarsBackground() {
   }
 
   function spawnShooting() {
-    if (shooting.length >= 2) return
-    const speed = 7 + Math.random() * 6
-    const angle = Math.PI * (0.14 + Math.random() * 0.12)
-    shooting.push({
-      x: width * (0.05 + Math.random() * 0.7),
-      y: height * (0.05 + Math.random() * 0.3),
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      life: 0.9 + Math.random() * 0.7,
-      length: 70 + Math.random() * 100,
-    })
+    if (shooting.length >= 4) return
+    const count = Math.random() < 0.25 ? 2 + Math.floor(Math.random() * 3) : 1
+    const baseX = width * (0.05 + Math.random() * 0.7)
+    const baseY = height * (0.05 + Math.random() * 0.3)
+    const baseSpeed = 7 + Math.random() * 6
+    const baseAngle = Math.PI * (0.14 + Math.random() * 0.12)
+    const available = Math.min(count, 4 - shooting.length)
+    for (let index = 0; index < available; index += 1) {
+      const speed = baseSpeed * (0.86 + Math.random() * 0.28)
+      const angle = baseAngle + (Math.random() - 0.5) * 0.08
+      shooting.push({
+        x: baseX + (Math.random() - 0.5) * 90,
+        y: baseY + (Math.random() - 0.5) * 45,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.9 + Math.random() * 0.7,
+        length: 70 + Math.random() * 100,
+      })
+    }
   }
 
   function stepShooting(delta) {
