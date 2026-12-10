@@ -3,10 +3,21 @@ import { BACKGROUND_STYLES, THEME_ORDER, THEMES } from '../config/settings.js'
 const GEAR_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
 
-function styleOptions(selected) {
-  return BACKGROUND_STYLES.map(
-    (style) => `<option value="${style.value}"${style.value === selected ? ' selected' : ''}>${style.label}</option>`,
+function backgroundDropdown(selected) {
+  const current = BACKGROUND_STYLES.find((style) => style.value === selected) ?? BACKGROUND_STYLES[0]
+  const options = BACKGROUND_STYLES.map(
+    (style) =>
+      `<button type="button" class="settings-dropdown-option${style.value === selected ? ' active' : ''}" role="option" aria-selected="${style.value === selected}" data-value="${style.value}">${style.label}</button>`,
   ).join('')
+  return `
+    <div class="settings-dropdown">
+      <button type="button" class="settings-dropdown-toggle" aria-haspopup="listbox" aria-expanded="false">
+        <span data-dropdown-label>${current.label}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="settings-dropdown-menu" role="listbox" aria-label="Background style">${options}</div>
+    </div>
+  `
 }
 
 function themeSwatches(selected) {
@@ -24,10 +35,10 @@ function panelMarkup(settings) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
-    <label class="settings-field">
+    <div class="settings-field">
       <span>Background</span>
-      <select data-setting="backgroundStyle">${styleOptions(settings.backgroundStyle)}</select>
-    </label>
+      ${backgroundDropdown(settings.backgroundStyle)}
+    </div>
     <div class="settings-field">
       <div class="settings-row">
         <span>Motion</span>
@@ -89,7 +100,10 @@ export function initSettingsPanel({ settings, onChange }) {
   const toggle = root.querySelector('.settings-toggle')
   const panel = root.querySelector('.settings-panel')
   const closeButton = root.querySelector('.settings-close')
-  const styleSelect = root.querySelector('[data-setting="backgroundStyle"]')
+  const dropdown = root.querySelector('.settings-dropdown')
+  const dropdownToggle = root.querySelector('.settings-dropdown-toggle')
+  const dropdownLabel = root.querySelector('[data-dropdown-label]')
+  const dropdownOptions = Array.from(root.querySelectorAll('.settings-dropdown-option'))
   const motionInput = root.querySelector('[data-setting="backgroundMotion"]')
   const intensityInput = root.querySelector('[data-setting="backgroundIntensity"]')
   const intensityOutput = root.querySelector('[data-intensity-output]')
@@ -119,17 +133,41 @@ export function initSettingsPanel({ settings, onChange }) {
 
   closeButton.addEventListener('click', () => setOpen(false))
 
+  function setDropdownOpen(open) {
+    dropdown.classList.toggle('is-open', open)
+    dropdownToggle.setAttribute('aria-expanded', String(open))
+  }
+
+  dropdownToggle.addEventListener('click', (event) => {
+    event.stopPropagation()
+    setDropdownOpen(!dropdown.classList.contains('is-open'))
+  })
+
+  dropdownOptions.forEach((option) => {
+    option.addEventListener('click', (event) => {
+      event.stopPropagation()
+      next.backgroundStyle = option.dataset.value
+      dropdownLabel.textContent = option.textContent
+      dropdownOptions.forEach((item) => {
+        const active = item === option
+        item.classList.toggle('active', active)
+        item.setAttribute('aria-selected', String(active))
+      })
+      setDropdownOpen(false)
+      commit(true)
+    })
+  })
+
   document.addEventListener('click', (event) => {
     if (!root.contains(event.target)) setOpen(false)
+    if (!dropdown.contains(event.target)) setDropdownOpen(false)
   })
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') setOpen(false)
-  })
-
-  styleSelect.addEventListener('change', () => {
-    next.backgroundStyle = styleSelect.value
-    commit(true)
+    if (event.key === 'Escape') {
+      setOpen(false)
+      setDropdownOpen(false)
+    }
   })
 
   motionInput.addEventListener('change', () => {

@@ -169,6 +169,8 @@ body.tab-hidden .liquid-blob {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 60px rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
 }
 
 .settings-ui.is-open .settings-panel {
@@ -242,22 +244,90 @@ body.tab-hidden .liquid-blob {
   gap: 12px;
 }
 
-.settings-field select {
+.settings-dropdown {
+  position: relative;
+}
+
+.settings-dropdown-toggle {
   width: 100%;
-  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   padding: 9px 12px;
   border-radius: 10px;
   color: var(--text);
   font-family: inherit;
   font-size: 0.85rem;
+  text-align: left;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
-  color-scheme: dark;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
 }
 
-.settings-field select option {
-  background: #121018;
+.settings-dropdown-toggle:hover,
+.settings-dropdown.is-open .settings-dropdown-toggle {
+  border-color: var(--border-hover);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.settings-dropdown-toggle svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  transition: transform 0.2s var(--ease);
+}
+
+.settings-dropdown.is-open .settings-dropdown-toggle svg {
+  transform: rotate(180deg);
+}
+
+.settings-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: none;
+  padding: 6px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(24, 22, 32, 0.98), rgba(12, 11, 18, 0.99));
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.settings-dropdown.is-open .settings-dropdown-menu {
+  display: block;
+}
+
+.settings-dropdown-option {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.settings-dropdown-option:hover {
+  background: rgba(255, 255, 255, 0.06);
   color: var(--text);
+}
+
+.settings-dropdown-option.active {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent3);
 }
 
 .settings-field output {
