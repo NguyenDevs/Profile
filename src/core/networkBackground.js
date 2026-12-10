@@ -89,6 +89,7 @@ export function createNetworkBackground() {
       speed: 480 + Math.random() * 220,
       state: 'travel',
       fade: 1,
+      curve: (Math.random() < 0.5 ? 1 : -1) * (0.18 + Math.random() * 0.12),
     }
   }
 
@@ -162,15 +163,36 @@ export function createNetworkBackground() {
     context.lineWidth = 1
   }
 
+  function farPoint(far, t) {
+    const ax = far.a.x
+    const ay = far.a.y
+    const bx = far.b.x
+    const by = far.b.y
+    const dx = bx - ax
+    const dy = by - ay
+    const length = Math.hypot(dx, dy) || 1
+    const offset = far.curve * length
+    const cx = (ax + bx) / 2 + (-dy / length) * offset
+    const cy = (ay + by) / 2 + (dx / length) * offset
+    const inverse = 1 - t
+    return {
+      x: inverse * inverse * ax + 2 * inverse * t * cx + t * t * bx,
+      y: inverse * inverse * ay + 2 * inverse * t * cy + t * t * by,
+      cx,
+      cy,
+    }
+  }
+
   function drawFarLink() {
     if (!farLink) return
     const alpha = farLink.state === 'fade' ? farLink.fade : 1
+    const control = farPoint(farLink, 0.5)
     context.strokeStyle = color
     context.globalAlpha = (0.3 + intensity * 0.3) * alpha
     context.lineWidth = 0.9
     context.beginPath()
     context.moveTo(farLink.a.x, farLink.a.y)
-    context.lineTo(farLink.b.x, farLink.b.y)
+    context.quadraticCurveTo(control.cx, control.cy, farLink.b.x, farLink.b.y)
     context.stroke()
     context.lineWidth = 1
   }
@@ -188,19 +210,17 @@ export function createNetworkBackground() {
 
   function drawPacket() {
     if (!farLink || farLink.state !== 'travel') return
-    const { a, b, packet } = farLink
     for (let trail = 2; trail >= 0; trail -= 1) {
-      const t = Math.min(1, Math.max(0, packet - trail * 0.05))
-      const x = a.x + (b.x - a.x) * t
-      const y = a.y + (b.y - a.y) * t
+      const t = Math.min(1, Math.max(0, farLink.packet - trail * 0.05))
+      const position = farPoint(farLink, t)
       const size = trail === 0 ? 24 : 12
       context.globalAlpha = (trail === 0 ? 0.85 : 0.22) * (0.5 + intensity * 0.5)
-      context.drawImage(glowCanvas, x - size / 2, y - size / 2, size, size)
+      context.drawImage(glowCanvas, position.x - size / 2, position.y - size / 2, size, size)
       if (trail === 0) {
         context.globalAlpha = 0.95
         context.fillStyle = color
         context.beginPath()
-        context.arc(x, y, 1.8, 0, Math.PI * 2)
+        context.arc(position.x, position.y, 1.8, 0, Math.PI * 2)
         context.fill()
       }
     }
