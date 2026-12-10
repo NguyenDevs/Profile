@@ -5,7 +5,7 @@ export function createFlowBackground() {
   document.body.appendChild(canvas)
   const context = canvas.getContext('2d')
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const pointer = { x: 0.5, y: 0.5 }
+  const pointer = { x: 0.5, y: 0.5, px: 0.5, py: 0.5, vx: 0, vy: 0 }
   const palette = { accent: '#a78bfa', accent3: '#c4b5fd' }
 
   let active = false
@@ -54,31 +54,39 @@ export function createFlowBackground() {
   }
 
   function fieldAngle(x, y) {
-    return (
+    let angle =
       Math.sin(x * 0.0021 + elapsed * 0.6) * 1.5 +
       Math.cos(y * 0.0026 - elapsed * 0.45) * 1.5 +
       Math.sin((x + y) * 0.0012 + elapsed * 0.3)
-    )
+    const speed = Math.hypot(pointer.vx, pointer.vy)
+    if (speed > 0.0001) {
+      const centerX = pointer.x * width
+      const centerY = pointer.y * height
+      const distance = Math.hypot(x - centerX, y - centerY)
+      if (distance < 380) {
+        const influence = (1 - distance / 380) * Math.min(1, speed * 60) * 0.98
+        const fieldX = Math.cos(angle)
+        const fieldY = Math.sin(angle)
+        const mouseX = pointer.vx / speed
+        const mouseY = pointer.vy / speed
+        angle = Math.atan2(fieldY * (1 - influence) + mouseY * influence, fieldX * (1 - influence) + mouseX * influence)
+      }
+    }
+    return angle
   }
 
   function step(delta) {
+    pointer.vx = pointer.vx * 0.7 + (pointer.x - pointer.px) * 0.3
+    pointer.vy = pointer.vy * 0.7 + (pointer.y - pointer.py) * 0.3
+    pointer.px = pointer.x
+    pointer.py = pointer.y
+
     for (const particle of particles) {
       particle.prevX = particle.x
       particle.prevY = particle.y
       const angle = fieldAngle(particle.x, particle.y)
       particle.x += Math.cos(angle) * particle.speed * delta
       particle.y += Math.sin(angle) * particle.speed * delta
-
-      const pointerX = pointer.x * width
-      const pointerY = pointer.y * height
-      const dx = particle.x - pointerX
-      const dy = particle.y - pointerY
-      const distance = Math.hypot(dx, dy)
-      if (distance > 0.001 && distance < 240) {
-        const swirl = ((240 - distance) / 240) * 0.7 * delta
-        particle.x += (-dy / distance) * swirl
-        particle.y += (dx / distance) * swirl
-      }
 
       particle.life -= delta * 0.016
       if (
@@ -96,7 +104,7 @@ export function createFlowBackground() {
   function draw() {
     if (!width || !height) return
     context.globalCompositeOperation = 'destination-out'
-    context.fillStyle = 'rgba(0, 0, 0, 0.09)'
+    context.fillStyle = 'rgba(0, 0, 0, 0.13)'
     context.fillRect(0, 0, width, height)
     context.globalCompositeOperation = 'lighter'
     context.lineCap = 'round'
