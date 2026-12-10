@@ -5,7 +5,7 @@ import { initProjectSlider } from './core/projectSlider.js'
 import { fetchTikTokStats } from './services/tiktokApi.js'
 import { loadSettings, saveSettings } from './core/settings.js'
 import { createAppearance } from './core/appearance.js'
-import { initSettingsPanel } from './components/settingsPanel.js'
+import { initSettingsPanel, initMobileSettingsPanel } from './components/settingsPanel.js'
 import { MOBILE_BREAKPOINT } from './config/site.js'
 import './styles/main.css'
 import './styles/glass.css'
@@ -15,16 +15,17 @@ const MOBILE_USER_AGENT = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Op
 const DESKTOP_MEDIA = '(min-width: 1025px)'
 
 function initAppearance() {
-  if (!window.matchMedia(DESKTOP_MEDIA).matches) return
   const settings = loadSettings()
   const appearance = createAppearance(settings)
-  initSettingsPanel({
-    settings,
-    onChange: (next, persist) => {
-      appearance.apply(next)
-      if (persist) saveSettings(next)
-    },
-  })
+  const onChange = (next, persist) => {
+    appearance.apply(next)
+    if (persist) saveSettings(next)
+  }
+  if (window.matchMedia(DESKTOP_MEDIA).matches) {
+    initSettingsPanel({ settings, onChange })
+  } else {
+    initMobileSettingsPanel({ settings, onChange })
+  }
 }
 
 function detectMobile() {
