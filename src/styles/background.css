@@ -203,7 +203,11 @@ body.tab-hidden .liquid-blob {
   width: 296px;
   padding: 18px;
   border-radius: 20px;
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-8px) scale(0.98);
+  transform-origin: top left;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)),
     rgba(18, 18, 24, 0.8);
@@ -213,10 +217,21 @@ body.tab-hidden .liquid-blob {
   -webkit-backdrop-filter: blur(26px) saturate(1.4);
   max-height: calc(100vh - 90px);
   overflow-y: auto;
+  transition:
+    opacity 0.2s var(--ease),
+    transform 0.2s var(--ease),
+    visibility 0s linear 0.2s;
 }
 
 .settings-ui.is-open .settings-panel {
-  display: block;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.2s var(--ease),
+    transform 0.2s var(--ease),
+    visibility 0s linear 0s;
 }
 
 .settings-header {
@@ -487,6 +502,10 @@ body.tab-hidden .liquid-blob {
 @media (prefers-reduced-motion: reduce) {
   .liquid-blob {
     animation: none !important;
+  }
+
+  .settings-panel {
+    transition: none !important;
   }
 
   .settings-toggle,
