@@ -1405,7 +1405,7 @@ body {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
+  border-radius: 27px;
   box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
   transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
   overflow: hidden;
@@ -1432,7 +1432,7 @@ body.is-mobile .music-toggle {
 .nav-toggle {
   width: 54px;
   height: 54px;
-  border-radius: 18px;
+  border-radius: 27px;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -1518,7 +1518,7 @@ body.is-mobile .music-toggle {
 @media (min-width: 1025px) {
   .bottom-nav.expanded .nav-items {
     flex: 1;
-    justify-content: flex-end;
+    justify-content: center;
   }
 
   .nav-item.active { position: relative; }
@@ -1574,7 +1574,7 @@ body.is-mobile .music-toggle {
     padding: 0;
     width: 54px;
     height: 54px;
-    border-radius: 18px;
+    border-radius: 27px;
     display: flex;
     justify-content: center;
     align-items: center;
