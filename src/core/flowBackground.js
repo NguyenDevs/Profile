@@ -43,7 +43,7 @@ export function createFlowBackground() {
     canvas.style.width = `${width}px`
     canvas.style.height = `${height}px`
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const count = Math.max(90, Math.min(220, Math.round((width * height) / 8500)))
+    const count = Math.max(110, Math.min(280, Math.round((width * height) / 6500)))
     particles = Array.from({ length: count }, () => {
       const particle = {}
       spawn(particle)
@@ -93,18 +93,19 @@ export function createFlowBackground() {
     if (!width || !height) return
     context.clearRect(0, 0, width, height)
     context.globalCompositeOperation = 'lighter'
-    context.lineCap = 'round'
 
     for (const particle of particles) {
-      const angle = fieldAngle(particle.x, particle.y)
-      const length = 10 + particle.depth * 24
-      context.strokeStyle = particle.accent ? palette.accent : palette.accent3
-      context.globalAlpha = (0.09 + intensity * 0.22) * (0.35 + particle.depth * 0.65)
-      context.lineWidth = 0.6 + particle.depth * 1.4
+      const radius = 0.8 + particle.depth * 1.8
+      const strength = 0.4 + particle.depth * 0.6
+      context.fillStyle = particle.accent ? palette.accent : palette.accent3
+      context.globalAlpha = (0.08 + intensity * 0.26) * strength
       context.beginPath()
-      context.moveTo(particle.x - Math.cos(angle) * length, particle.y - Math.sin(angle) * length)
-      context.lineTo(particle.x, particle.y)
-      context.stroke()
+      context.arc(particle.x, particle.y, radius * 3.1, 0, Math.PI * 2)
+      context.fill()
+      context.globalAlpha = (0.2 + intensity * 0.55) * strength
+      context.beginPath()
+      context.arc(particle.x, particle.y, radius, 0, Math.PI * 2)
+      context.fill()
     }
 
     context.globalCompositeOperation = 'source-over'
