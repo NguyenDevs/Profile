@@ -8,10 +8,14 @@ export function createNetworkBackground() {
   glowCanvas.width = 64
   glowCanvas.height = 64
   const glowContext = glowCanvas.getContext('2d')
+  const redCanvas = document.createElement('canvas')
+  redCanvas.width = 64
+  redCanvas.height = 64
+  const redContext = redCanvas.getContext('2d')
   const pointer = { x: -9999, y: -9999 }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const linkDistance = 150
-  const pointerDistance = 180
+  const linkDistance = 110
+  const pointerDistance = 130
 
   let active = false
   let motion = true
@@ -24,7 +28,7 @@ export function createNetworkBackground() {
   let lastTime = 0
   let elapsed = 0
   let particles = []
-  let pulses = []
+  const longLink = { a: null, b: null, progress: 0, flash: 0 }
 
   function readPalette() {
     const styles = getComputedStyle(document.documentElement)
@@ -39,6 +43,37 @@ export function createNetworkBackground() {
     gradient.addColorStop(1, 'transparent')
     glowContext.fillStyle = gradient
     glowContext.fillRect(0, 0, 64, 64)
+  }
+
+  function buildRedGlow() {
+    redContext.clearRect(0, 0, 64, 64)
+    const gradient = redContext.createRadialGradient(32, 32, 0, 32, 32, 32)
+    gradient.addColorStop(0, '#ff4d6d')
+    gradient.addColorStop(0.35, '#ff3355')
+    gradient.addColorStop(1, 'transparent')
+    redContext.fillStyle = gradient
+    redContext.fillRect(0, 0, 64, 64)
+  }
+
+  function pickLongLink() {
+    if (particles.length < 2) return
+    let bestA = particles[0]
+    let bestB = particles[1]
+    let bestDistance = 0
+    for (let i = 0; i < particles.length; i += 1) {
+      for (let j = i + 1; j < particles.length; j += 1) {
+        const distance = Math.hypot(particles[i].x - particles[j].x, particles[i].y - particles[j].y)
+        if (distance > bestDistance) {
+          bestDistance = distance
+          bestA = particles[i]
+          bestB = particles[j]
+        }
+      }
+    }
+    longLink.a = bestA
+    longLink.b = bestB
+    longLink.progress = 0
+    longLink.flash = 0
   }
 
   function resize() {
@@ -63,20 +98,7 @@ export function createNetworkBackground() {
         phase: Math.random() * Math.PI * 2,
       }
     })
-    pulses = []
-  }
-
-  function spawnPulse() {
-    if (pulses.length > 9 || particles.length < 2) return
-    const from = particles[Math.floor(Math.random() * particles.length)]
-    for (let attempt = 0; attempt < 10; attempt += 1) {
-      const to = particles[Math.floor(Math.random() * particles.length)]
-      const distance = Math.hypot(to.x - from.x, to.y - from.y)
-      if (distance > 40 && distance < 160) {
-        pulses.push({ from, to, progress: 0, speed: 0.012 + Math.random() * 0.02 })
-        return
-      }
-    }
+    pickLongLink()
   }
 
   function step(delta) {
@@ -107,14 +129,20 @@ export function createNetworkBackground() {
       }
     }
 
-    if (Math.random() < 0.03) spawnPulse()
-    for (let index = pulses.length - 1; index >= 0; index -= 1) {
-      pulses[index].progress += pulses[index].speed * delta
-      if (pulses[index].progress >= 1) pulses.splice(index, 1)
+    if (!longLink.a || !longLink.b) pickLongLink()
+    if (longLink.a && longLink.b) {
+      const distance = Math.hypot(longLink.a.x - longLink.b.x, longLink.a.y - longLink.b.y)
+      if (distance < 200) pickLongLink()
+      longLink.progress += delta * (0.003 + intensity * 0.002)
+      if (longLink.progress >= 1) {
+        longLink.progress = 0
+        longLink.flash = 1
+      }
+      if (longLink.flash > 0) longLink.flash = Math.max(0, longLink.flash - delta * 0.018)
     }
   }
 
-  function drawLinks() {
+  function drawShortLinks() {
     context.strokeStyle = color
     for (let i = 0; i < particles.length; i += 1) {
       const first = particles[i]
@@ -122,7 +150,7 @@ export function createNetworkBackground() {
         const second = particles[j]
         const distance = Math.hypot(first.x - second.x, first.y - second.y)
         if (distance < linkDistance) {
-          context.globalAlpha = (1 - distance / linkDistance) * (0.04 + intensity * 0.16) * (0.5 + first.depth * 0.5)
+          context.globalAlpha = (1 - distance / linkDistance) * (0.05 + intensity * 0.18) * (0.5 + first.depth * 0.5)
           context.beginPath()
           context.moveTo(first.x, first.y)
           context.lineTo(second.x, second.y)
@@ -140,35 +168,43 @@ export function createNetworkBackground() {
     }
   }
 
-  function draw() {
-    context.clearRect(0, 0, width, height)
-
-    if (pointer.x > -1000) {
-      const pointerGlow = 190
-      context.globalAlpha = 0.05 + intensity * 0.08
-      context.drawImage(glowCanvas, pointer.x - pointerGlow / 2, pointer.y - pointerGlow / 2, pointerGlow, pointerGlow)
-    }
-
-    drawLinks()
-
+  function drawLongLink() {
+    if (!longLink.a || !longLink.b) return
+    const { a, b } = longLink
     context.strokeStyle = accent
-    for (const pulse of pulses) {
-      const position = pulse.progress
-      const x = pulse.from.x + (pulse.to.x - pulse.from.x) * position
-      const y = pulse.from.y + (pulse.to.y - pulse.from.y) * position
-      const tailX = pulse.from.x + (pulse.to.x - pulse.from.x) * Math.max(0, position - 0.12)
-      const tailY = pulse.from.y + (pulse.to.y - pulse.from.y) * Math.max(0, position - 0.12)
-      context.globalAlpha = 0.5 * (1 - position) + 0.15
-      context.lineWidth = 1.6
-      context.beginPath()
-      context.moveTo(tailX, tailY)
-      context.lineTo(x, y)
-      context.stroke()
-      context.globalAlpha = 0.9 * (1 - position) + 0.1
-      context.drawImage(glowCanvas, x - 11, y - 11, 22, 22)
-    }
-    context.lineWidth = 1
+    context.globalAlpha = 0.22 + intensity * 0.22
+    context.lineWidth = 1.3
+    context.beginPath()
+    context.moveTo(a.x, a.y)
+    context.lineTo(b.x, b.y)
+    context.stroke()
 
+    const progress = longLink.progress
+    const headX = a.x + (b.x - a.x) * progress
+    const headY = a.y + (b.y - a.y) * progress
+    const tailT = Math.max(0, progress - 0.1)
+    const tailX = a.x + (b.x - a.x) * tailT
+    const tailY = a.y + (b.y - a.y) * tailT
+
+    context.strokeStyle = color
+    context.globalAlpha = 0.55 + intensity * 0.35
+    context.lineWidth = 1.8
+    context.beginPath()
+    context.moveTo(tailX, tailY)
+    context.lineTo(headX, headY)
+    context.stroke()
+
+    context.globalAlpha = 0.7 + intensity * 0.3
+    context.drawImage(glowCanvas, headX - 16, headY - 16, 32, 32)
+    context.globalAlpha = 0.9
+    context.fillStyle = color
+    context.beginPath()
+    context.arc(headX, headY, 2, 0, Math.PI * 2)
+    context.fill()
+    context.lineWidth = 1
+  }
+
+  function drawNodes() {
     for (const particle of particles) {
       const breath = 0.72 + 0.28 * Math.sin(elapsed * 1.4 + particle.phase)
       const glowSize = 14 + particle.depth * 20
@@ -180,8 +216,38 @@ export function createNetworkBackground() {
       context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2)
       context.fill()
     }
+  }
+
+  function drawArrival() {
+    if (!longLink.b || longLink.flash <= 0) return
+    const life = longLink.flash
+    const blink = Math.abs(Math.sin((1 - life) * Math.PI * 5))
+    const size = 46 + (1 - life) * 90
+    context.globalAlpha = blink * life * 0.95
+    context.drawImage(redCanvas, longLink.b.x - size / 2, longLink.b.y - size / 2, size, size)
+    context.globalAlpha = blink * life
+    context.fillStyle = '#ff4d6d'
+    context.beginPath()
+    context.arc(longLink.b.x, longLink.b.y, 2.5 + (1 - life) * 2.5, 0, Math.PI * 2)
+    context.fill()
+  }
+
+  function draw() {
+    context.clearRect(0, 0, width, height)
+
+    if (pointer.x > -1000) {
+      const pointerGlow = 190
+      context.globalAlpha = 0.05 + intensity * 0.08
+      context.drawImage(glowCanvas, pointer.x - pointerGlow / 2, pointer.y - pointerGlow / 2, pointerGlow, pointerGlow)
+    }
+
+    drawShortLinks()
+    drawLongLink()
+    drawNodes()
+    drawArrival()
 
     context.globalAlpha = 1
+    context.lineWidth = 1
   }
 
   function tick(now) {
@@ -246,6 +312,7 @@ export function createNetworkBackground() {
       color = nextColor
       readPalette()
       buildGlow()
+      buildRedGlow()
       canvas.classList.toggle('is-active', active)
       if (active) {
         resize()
