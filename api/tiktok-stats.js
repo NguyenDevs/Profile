@@ -1,110 +1,44 @@
-import { Redis } from '@upstash/redis'
+import { CORS_HEADERS, jsonResponse } from '../lib/http.js'
+import { getRedis } from '../lib/redis.js'
+import { logError } from '../lib/logger.js'
+import { getValidAccessToken } from '../lib/tiktok/oauth.js'
+import { fetchDisplayStats } from '../lib/tiktok/api.js'
+import { scrapeProfileStats } from '../lib/tiktok/scraper.js'
+import { readCachedStats, writeCachedStats } from '../lib/tiktok/cache.js'
+import { FALLBACK_STATS } from '../lib/tiktok/constants.js'
 
-const redis = Redis.fromEnv()
+const FRESH_CACHE_CONTROL = 's-maxage=21600, stale-while-revalidate=86400'
+const STALE_CACHE_CONTROL = 's-maxage=3600'
 
-const TIKTOK_PROFILE_URL = 'https://www.tiktok.com/@nguyendevs'
-
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
-  'Content-Type': 'application/json',
-}
-
-const FALLBACK = {
-  followers_raw: 113799,
-  likes_raw: 4082986,
-  source: 'fallback',
-}
-
-async function fetchTikTokStats() {
-  const res = await fetch(TIKTOK_PROFILE_URL, {
-    headers: {
-      'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ' +
-        'AppleWebKit/537.36 (KHTML, like Gecko) ' +
-        'Chrome/124.0.0.0 Safari/537.36',
-      Accept:
-        'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-      'Accept-Language': 'en-US,en;q=0.9',
-      'Cache-Control': 'no-cache',
-      'Sec-Ch-Ua': '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"',
-      'Sec-Ch-Ua-Mobile': '?0',
-      'Sec-Ch-Ua-Platform': '"Windows"',
-      'Sec-Fetch-Dest': 'document',
-      'Sec-Fetch-Mode': 'navigate',
-      'Sec-Fetch-Site': 'none',
-      'Sec-Fetch-User': '?1',
-      'Upgrade-Insecure-Requests': '1',
-    },
-    redirect: 'follow',
-    cf: { cacheEverything: false },
-  })
-
-  const html = await res.text()
-
-  let followersRaw = 0
-  let likesRaw = 0
-
-  const scriptMatch = html.match(
-    /<script\s+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/
-  )
-
-  if (scriptMatch) {
+async function resolveLiveStats(redis) {
+  if (redis) {
     try {
-      const json = JSON.parse(scriptMatch[1])
-
-      const stats = (() => {
-        for (const key of Object.keys(json)) {
-          const obj = json[key]
-          if (obj && typeof obj === 'object' && ('followerCount' in obj || 'fans' in obj)) {
-            return obj
-          }
-        }
-        return null
-      })()
-
-      if (stats) {
-        followersRaw = stats.followerCount ?? stats.fans ?? 0
-        likesRaw = stats.heartCount ?? stats.heart ?? stats.diggCount ?? 0
+      const accessToken = await getValidAccessToken(redis)
+      if (accessToken) {
+        const stats = await fetchDisplayStats(accessToken)
+        return { ...stats, source: 'display_api' }
       }
-    } catch (_) {}
-  }
-
-  if (!followersRaw) {
-    const fMatch = html.match(/"followerCount"\s*:\s*(\d+)/)
-    if (fMatch) followersRaw = parseInt(fMatch[1], 10)
-  }
-  if (!likesRaw) {
-    const lMatch = html.match(/"heartCount"\s*:\s*(\d+)/)
-    if (lMatch) likesRaw = parseInt(lMatch[1], 10)
-  }
-
-  if (!followersRaw) {
-    const sigiMatch = html.match(/window\['SIGI_STATE'\]\s*=\s*({[\s\S]*?});\s*window/)
-    if (sigiMatch) {
-      try {
-        const sigi = JSON.parse(sigiMatch[1])
-        const stats = (() => {
-          for (const key of Object.keys(sigi)) {
-            const obj = sigi[key]
-            if (obj && typeof obj === 'object' && 'followerCount' in obj) {
-              return obj
-            }
-          }
-          return null
-        })()
-        if (stats) {
-          followersRaw = stats.followerCount ?? 0
-          likesRaw = stats.heartCount ?? 0
-        }
-      } catch (_) {}
+    } catch (error) {
+      logError('tiktok.display_api', error)
     }
   }
 
+  try {
+    const stats = await scrapeProfileStats()
+    if (stats) return { ...stats, source: 'scraped' }
+  } catch (error) {
+    logError('tiktok.scrape', error)
+  }
+
+  return null
+}
+
+function statsPayload(stats, source) {
   return {
-    followersRaw,
-    likesRaw,
-    source: followersRaw ? 'tiktok' : 'fallback',
+    followers_raw: stats.followers,
+    likes_raw: stats.likes,
+    source,
+    updated_at: new Date().toISOString(),
   }
 }
 
@@ -113,60 +47,38 @@ export default async function handler(request) {
     return new Response(null, { status: 204, headers: CORS_HEADERS })
   }
 
+  let redis = null
   try {
-    // 1. Try to get cached latest follower from Redis (fallback)
-    let cachedFollower = null
-    try {
-      cachedFollower = await redis.get({ key: 'latest_follower', default: null })
-    } catch {}
+    redis = getRedis()
+  } catch (error) {
+    logError('tiktok.redis_init', error)
+  }
 
-    // 2. Try to fetch fresh data from TikTok
-    const result = await fetchTikTokStats()
-
-    // 3. If fetch successful, update Redis with new data
-    if (result.followersRaw) {
-      await redis.set(
-        { key: 'latest_follower', value: { followers: result.followersRaw, likes: result.likesRaw, fetchedAt: Date.now() }, ex: 24 * 60 * 60 }
-      )
+  const live = await resolveLiveStats(redis)
+  if (live) {
+    if (redis) {
+      try {
+        await writeCachedStats(redis, live)
+      } catch (error) {
+        logError('tiktok.cache_write', error)
+      }
     }
+    return jsonResponse(statsPayload(live, live.source), { cacheControl: FRESH_CACHE_CONTROL })
+  }
 
-    // 4. Return data: use cached if no new data, otherwise use fresh
-    const data = {
-      followers_raw: result.followersRaw || (cachedFollower ? cachedFollower.followers : FALLBACK.followers_raw),
-      likes_raw: result.likesRaw     || (cachedFollower ? cachedFollower.likes : FALLBACK.likes_raw),
-      source: result.followersRaw ? 'tiktok' : (cachedFollower ? 'cached' : 'fallback'),
-      updated_at: new Date().toISOString(),
-    }
-
-    return new Response(JSON.stringify(data), {
-      status: 200,
-      headers: {
-        ...CORS_HEADERS,
-        'Cache-Control': 's-maxage=21600, stale-while-revalidate=86400',
-      },
-    })
-
-  } catch (e) {
-    // If fetch fails and we have cached data, use it as fallback
+  if (redis) {
     try {
-      const cachedFollower = await redis.get({ key: 'latest_follower', default: null })
-      if (cachedFollower) {
-        return new Response(
-          JSON.stringify({
-            followers_raw: cachedFollower.followers,
-            likes_raw: cachedFollower.likes,
-            source: 'cached',
-            error: e.message,
-            updated_at: new Date().toISOString(),
-          }),
-          { status: 200, headers: { ...CORS_HEADERS, 'Cache-Control': 's-maxage=3600' } }
+      const cached = await readCachedStats(redis)
+      if (cached) {
+        return jsonResponse(
+          { ...statsPayload(cached, 'cached'), updated_at: cached.updatedAt },
+          { cacheControl: STALE_CACHE_CONTROL },
         )
       }
-    } catch {}
-
-    return new Response(
-      JSON.stringify({ ...FALLBACK, error: e.message, updated_at: new Date().toISOString() }),
-      { status: 200, headers: { ...CORS_HEADERS, 'Cache-Control': 's-maxage=3600' } }
-    )
+    } catch (error) {
+      logError('tiktok.cache_read', error)
+    }
   }
+
+  return jsonResponse(statsPayload(FALLBACK_STATS, 'fallback'), { cacheControl: STALE_CACHE_CONTROL })
 }
