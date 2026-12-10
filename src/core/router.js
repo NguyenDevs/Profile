@@ -154,12 +154,6 @@ export function loadPage(url, push) {
       if (newContent.querySelector('.projects-grid')) initProjectSlider()
       if (newContent.querySelector('#tiktok-card')) fetchTikTokStats()
 
-      const player = document.getElementById('mobile-music-player')
-      if (player) {
-        const isMini = newContent.classList.contains('projects-container') || newContent.classList.contains('coming-soon')
-        player.classList.toggle('mini-player-mode', isMini)
-      }
-
       updateNavActiveState()
       syncPlayerElements(false)
       hideLoader(loader)

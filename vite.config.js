@@ -13,7 +13,6 @@ export default defineConfig({
       input: {
         index: fromRoot('./index.html'),
         projects: fromRoot('./projects.html'),
-        clock: fromRoot('./clock.html'),
       },
     },
   },
