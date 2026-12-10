@@ -94,24 +94,7 @@ function panelMarkup(settings) {
   `
 }
 
-export function initSettingsPanel({ settings, onChange }) {
-  const root = document.createElement('div')
-  root.className = 'settings-ui'
-  root.innerHTML = `
-    <div class="settings-bar">
-      <button type="button" class="settings-toggle" aria-label="Appearance settings" aria-expanded="false" title="Appearance">${GEAR_ICON}</button>
-      <span class="settings-title">Appearance</span>
-      <button type="button" class="settings-close" aria-label="Close settings">${CLOSE_ICON}</button>
-    </div>
-    <div class="settings-panel" role="dialog" aria-label="Appearance settings">
-      <div class="settings-panel-inner">${panelMarkup(settings)}</div>
-    </div>
-  `
-  document.body.appendChild(root)
-
-  const toggle = root.querySelector('.settings-toggle')
-  const panel = root.querySelector('.settings-panel')
-  const closeButton = root.querySelector('.settings-close')
+function bindSettingsControls(root, next, commit) {
   const dropdown = root.querySelector('.settings-dropdown')
   const dropdownToggle = root.querySelector('.settings-dropdown-toggle')
   const dropdownLabel = root.querySelector('[data-dropdown-label]')
@@ -127,24 +110,6 @@ export function initSettingsPanel({ settings, onChange }) {
   const rgbInput = root.querySelector('[data-setting="rgbMode"]')
   const hideInput = root.querySelector('[data-setting="hideContent"]')
   const swatches = Array.from(root.querySelectorAll('.theme-swatch'))
-
-  const next = { ...settings }
-
-  function commit(persist) {
-    onChange({ ...next }, persist)
-  }
-
-  function setOpen(open) {
-    root.classList.toggle('is-open', open)
-    toggle.setAttribute('aria-expanded', String(open))
-    panel.setAttribute('aria-hidden', String(!open))
-  }
-
-  toggle.addEventListener('click', () => {
-    setOpen(!root.classList.contains('is-open'))
-  })
-
-  closeButton.addEventListener('click', () => setOpen(false))
 
   function setDropdownOpen(open) {
     dropdown.classList.toggle('is-open', open)
@@ -172,15 +137,11 @@ export function initSettingsPanel({ settings, onChange }) {
   })
 
   document.addEventListener('click', (event) => {
-    if (!root.contains(event.target)) setOpen(false)
     if (!dropdown.contains(event.target)) setDropdownOpen(false)
   })
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      setOpen(false)
-      setDropdownOpen(false)
-    }
+    if (event.key === 'Escape') setDropdownOpen(false)
   })
 
   motionInput.addEventListener('change', () => {
@@ -252,5 +213,128 @@ export function initSettingsPanel({ settings, onChange }) {
       customColorInput.classList.remove('active')
       commit(true)
     })
+  })
+
+  return { closeDropdown: () => setDropdownOpen(false) }
+}
+
+export function initSettingsPanel({ settings, onChange }) {
+  const root = document.createElement('div')
+  root.className = 'settings-ui'
+  root.innerHTML = `
+    <div class="settings-bar">
+      <button type="button" class="settings-toggle" aria-label="Appearance settings" aria-expanded="false" title="Appearance">${GEAR_ICON}</button>
+      <span class="settings-title">Appearance</span>
+      <button type="button" class="settings-close" aria-label="Close settings">${CLOSE_ICON}</button>
+    </div>
+    <div class="settings-panel" role="dialog" aria-label="Appearance settings" aria-hidden="true">
+      <div class="settings-panel-inner">${panelMarkup(settings)}</div>
+    </div>
+  `
+  document.body.appendChild(root)
+
+  const toggle = root.querySelector('.settings-toggle')
+  const panel = root.querySelector('.settings-panel')
+  const closeButton = root.querySelector('.settings-close')
+  const next = { ...settings }
+
+  function commit(persist) {
+    onChange({ ...next }, persist)
+  }
+
+  const controls = bindSettingsControls(root, next, commit)
+
+  function setOpen(open) {
+    root.classList.toggle('is-open', open)
+    toggle.setAttribute('aria-expanded', String(open))
+    panel.setAttribute('aria-hidden', String(!open))
+    if (!open) controls.closeDropdown()
+  }
+
+  toggle.addEventListener('click', () => {
+    setOpen(!root.classList.contains('is-open'))
+  })
+
+  closeButton.addEventListener('click', () => setOpen(false))
+
+  document.addEventListener('click', (event) => {
+    if (!root.contains(event.target)) setOpen(false)
+  })
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setOpen(false)
+  })
+}
+
+function syncModalLock() {
+  const anyOpen = Boolean(document.querySelector('.mobile-playlist-modal.active'))
+  document.body.classList.toggle('modal-is-open', anyOpen)
+  document.body.style.overflow = anyOpen ? 'hidden' : ''
+}
+
+export function initMobileSettingsPanel({ settings, onChange }) {
+  const navItems = document.querySelector('#bottom-nav .nav-items')
+  if (!navItems) return
+
+  const toggle = document.createElement('button')
+  toggle.type = 'button'
+  toggle.id = 'mobile-settings-toggle'
+  toggle.className = 'nav-item nav-settings'
+  toggle.setAttribute('aria-label', 'Appearance settings')
+  toggle.setAttribute('aria-expanded', 'false')
+  toggle.innerHTML = GEAR_ICON
+  navItems.appendChild(toggle)
+
+  const root = document.createElement('div')
+  root.className = 'mobile-playlist-modal settings-modal'
+  root.id = 'mobile-settings-modal'
+  root.setAttribute('aria-hidden', 'true')
+  root.innerHTML = `
+    <div class="modal-overlay" data-settings-overlay></div>
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="mobile-settings-title">
+      <div class="modal-header">
+        <div class="modal-header-info">
+          ${GEAR_ICON}
+          <h3 id="mobile-settings-title">Appearance</h3>
+        </div>
+        <button type="button" class="modal-close" data-settings-close aria-label="Close settings">${CLOSE_ICON}</button>
+      </div>
+      <div class="modal-body settings-modal-body">
+        <div class="settings-panel-inner">${panelMarkup(settings)}</div>
+      </div>
+    </div>
+  `
+  document.body.appendChild(root)
+
+  const overlay = root.querySelector('[data-settings-overlay]')
+  const closeButton = root.querySelector('[data-settings-close]')
+  const nav = document.getElementById('bottom-nav')
+  const next = { ...settings }
+
+  function commit(persist) {
+    onChange({ ...next }, persist)
+  }
+
+  const controls = bindSettingsControls(root, next, commit)
+
+  function setOpen(open) {
+    root.classList.toggle('active', open)
+    root.setAttribute('aria-hidden', String(!open))
+    toggle.setAttribute('aria-expanded', String(open))
+    if (open) nav?.classList.remove('expanded')
+    else controls.closeDropdown()
+    syncModalLock()
+  }
+
+  toggle.addEventListener('click', (event) => {
+    event.stopPropagation()
+    setOpen(!root.classList.contains('active'))
+  })
+
+  overlay.addEventListener('click', () => setOpen(false))
+  closeButton.addEventListener('click', () => setOpen(false))
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setOpen(false)
   })
 }
