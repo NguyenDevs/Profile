@@ -3,6 +3,9 @@ import { BACKGROUND_STYLES, THEME_ORDER, THEMES } from '../config/settings.js'
 const GEAR_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
 
+const CLOSE_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+
 function backgroundDropdown(selected) {
   const current = BACKGROUND_STYLES.find((style) => style.value === selected) ?? BACKGROUND_STYLES[0]
   const options = BACKGROUND_STYLES.map(
@@ -29,12 +32,6 @@ function themeSwatches(selected) {
 
 function panelMarkup(settings) {
   return `
-    <div class="settings-header">
-      <span class="settings-title">Appearance</span>
-      <button type="button" class="settings-close" aria-label="Close settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
     <div class="settings-field">
       <span>Background</span>
       ${backgroundDropdown(settings.backgroundStyle)}
@@ -92,8 +89,14 @@ export function initSettingsPanel({ settings, onChange }) {
   const root = document.createElement('div')
   root.className = 'settings-ui'
   root.innerHTML = `
-    <button type="button" class="settings-toggle" aria-label="Appearance settings" aria-expanded="false" title="Appearance">${GEAR_ICON}</button>
-    <div class="settings-panel" role="dialog" aria-label="Appearance settings">${panelMarkup(settings)}</div>
+    <div class="settings-bar">
+      <button type="button" class="settings-toggle" aria-label="Appearance settings" aria-expanded="false" title="Appearance">${GEAR_ICON}</button>
+      <span class="settings-title">Appearance</span>
+      <button type="button" class="settings-close" aria-label="Close settings">${CLOSE_ICON}</button>
+    </div>
+    <div class="settings-panel" role="dialog" aria-label="Appearance settings">
+      <div class="settings-panel-inner">${panelMarkup(settings)}</div>
+    </div>
   `
   document.body.appendChild(root)
 

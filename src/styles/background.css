@@ -160,24 +160,58 @@ body.tab-hidden .liquid-blob {
   top: 18px;
   left: 14px;
   z-index: 10050;
-  font-family: 'DM Sans', sans-serif;
-}
-
-.settings-toggle {
-  width: 44px;
-  height: 44px;
+  display: grid;
+  grid-template-rows: 44px 0fr;
+  grid-template-columns: minmax(0, 1fr);
+  width: 46px;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent3);
-  cursor: pointer;
+  overflow: hidden;
   background: rgba(15, 15, 20, 0.45);
   border: 1px solid var(--border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 24px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  transition: transform 0.25s var(--ease), border-color 0.25s var(--ease), color 0.25s var(--ease);
+  font-family: 'DM Sans', sans-serif;
+  transition:
+    width 0.3s var(--ease),
+    border-radius 0.3s var(--ease),
+    border-color 0.3s var(--ease),
+    grid-template-rows 0.3s var(--ease);
+}
+
+.settings-ui:hover,
+.settings-ui.is-open {
+  border-color: var(--border-hover);
+}
+
+.settings-ui.is-open {
+  width: 296px;
+  border-radius: 22px;
+  grid-template-rows: 44px 1fr;
+}
+
+.settings-bar {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 44px;
+  padding-right: 10px;
+}
+
+.settings-toggle {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent3);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+  transition: transform 0.25s var(--ease), color 0.25s var(--ease);
 }
 
 .settings-toggle svg {
@@ -185,75 +219,32 @@ body.tab-hidden .liquid-blob {
   height: 20px;
 }
 
-.settings-toggle:hover {
-  border-color: var(--border-hover);
-  color: var(--accent3);
-}
-
 .settings-ui.is-open .settings-toggle {
   transform: rotate(90deg);
-  border-color: var(--border-hover);
-  color: var(--accent3);
-}
-
-.settings-panel {
-  position: absolute;
-  top: 48px;
-  left: 0;
-  width: 296px;
-  padding: 18px;
-  border-radius: 20px;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: scale(0.25);
-  transform-origin: top left;
-  will-change: opacity, transform;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015)),
-    rgba(18, 18, 24, 0.8);
-  border: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 60px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(26px) saturate(1.4);
-  -webkit-backdrop-filter: blur(26px) saturate(1.4);
-  max-height: calc(100vh - 90px);
-  overflow-y: auto;
-  transition:
-    opacity 0.22s var(--ease),
-    transform 0.22s var(--ease),
-    visibility 0s linear 0.22s;
-}
-
-.settings-ui.is-open .settings-panel {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: scale(1);
-  transition:
-    opacity 0.22s var(--ease),
-    transform 0.22s var(--ease),
-    visibility 0s linear 0s;
-}
-
-.settings-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
 }
 
 .settings-title {
+  margin-left: 2px;
   font-family: 'Syne', sans-serif;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.18s var(--ease);
+}
+
+.settings-ui.is-open .settings-title {
+  opacity: 1;
 }
 
 .settings-close {
   width: 26px;
   height: 26px;
+  margin-left: auto;
+  flex-shrink: 0;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -262,7 +253,17 @@ body.tab-hidden .liquid-blob {
   background: rgba(255, 255, 255, 0.05);
   border: none;
   cursor: pointer;
-  transition: color 0.2s, background 0.2s;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: color 0.2s, background 0.2s, opacity 0.18s var(--ease), visibility 0s linear 0.18s;
+}
+
+.settings-ui.is-open .settings-close {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: color 0.2s, background 0.2s, opacity 0.18s var(--ease), visibility 0s linear 0s;
 }
 
 .settings-close svg {
@@ -273,6 +274,33 @@ body.tab-hidden .liquid-blob {
 .settings-close:hover {
   color: var(--text);
   background: rgba(255, 255, 255, 0.12);
+}
+
+.settings-panel {
+  grid-row: 2;
+  width: 294px;
+  min-height: 0;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  visibility: hidden;
+  transition: visibility 0s linear 0.3s;
+}
+
+.settings-ui.is-open .settings-panel {
+  visibility: visible;
+  transition: visibility 0s linear 0s;
+}
+
+.settings-panel-inner {
+  width: 294px;
+  padding: 4px 18px 18px;
+  opacity: 0;
+  transition: opacity 0.18s var(--ease);
+}
+
+.settings-ui.is-open .settings-panel-inner {
+  opacity: 1;
 }
 
 .settings-field {
