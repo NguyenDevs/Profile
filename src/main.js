@@ -6,7 +6,7 @@ import { initProjectSlider } from './core/projectSlider.js'
 import { fetchTikTokStats } from './services/tiktokApi.js'
 import { MOBILE_BREAKPOINT } from './config/site.js'
 import './styles/main.css'
-import './styles/aurora.css'
+import './styles/glass.css'
 
 const MOBILE_USER_AGENT = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i
 
