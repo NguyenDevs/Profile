@@ -1,4 +1,5 @@
 import { fetchPlaylist } from '../services/musicApi.js'
+import { syncMusicPlayerMode } from '../core/playerMode.js'
 import {
   FALLBACK_PLAYLIST,
   DEFAULT_TRACK_FILE,
@@ -103,6 +104,7 @@ export function syncPlayerElements(isInitialLoad) {
   elements.mModalOverlay = document.getElementById('modal-overlay');
 
   cacheDuplicateEls();
+  syncMusicPlayerMode();
   setupPlaylist(isInitialLoad);
   updateUI();
 }
