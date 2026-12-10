@@ -41,7 +41,7 @@ body::after {
 
 .gradient-bg .gradients-container {
   filter: url(#goo) blur(60px) saturate(1.1);
-  opacity: 0.5;
+  opacity: calc(var(--bg-intensity, 0.6) * 0.85);
 }
 
 .gradient-bg::after {
