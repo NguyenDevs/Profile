@@ -109,48 +109,11 @@ body.loaded .projects-container {
   .sidebar-wrapper .sidebar-section {
     flex: 1 1 auto;
     min-height: 0;
-    transition: none;
   }
 
   .sidebar-wrapper .player-container {
     flex: 0 0 auto;
     min-height: 0;
-    transition: none;
-  }
-
-  body.playlist-is-expanded .sidebar-wrapper .sidebar-section {
-    flex: 0 0 auto;
-  }
-
-  body.playlist-is-expanded .sidebar-section .username,
-  body.playlist-is-expanded .sidebar-section .handle,
-  body.playlist-is-expanded .sidebar-section .bio-text,
-  body.playlist-is-expanded .sidebar-section .socials {
-    display: none;
-  }
-
-  body.playlist-is-expanded .sidebar-wrapper .player-container {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-  }
-
-  body.playlist-is-expanded .sidebar-wrapper .player-container > .player-info,
-  body.playlist-is-expanded .sidebar-wrapper .player-container > .player-progress,
-  body.playlist-is-expanded .sidebar-wrapper .player-container > .player-controls {
-    flex: 0 0 auto;
-  }
-
-  body.playlist-is-expanded .sidebar-wrapper .player-playlist.expanded {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    max-height: none;
-  }
-
-  body.playlist-is-expanded .sidebar-wrapper .playlist-inner {
-    flex: 1 1 auto;
-    max-height: none;
   }
 }
 
