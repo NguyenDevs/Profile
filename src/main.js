@@ -15,6 +15,10 @@ function detectMobile() {
   document.body.classList.toggle('is-mobile', isMobile)
 }
 
+function syncTabVisibility() {
+  document.body.classList.toggle('tab-hidden', document.hidden)
+}
+
 function start() {
   detectMobile()
   initRouting()
@@ -28,6 +32,8 @@ function start() {
 
 initMusicPlayer()
 initNavigation()
+syncTabVisibility()
+document.addEventListener('visibilitychange', syncTabVisibility)
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', start)
