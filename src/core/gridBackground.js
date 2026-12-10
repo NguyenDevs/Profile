@@ -54,24 +54,31 @@ export function createGridBackground() {
   }
 
   function spawnShooting() {
-    if (shooting.length >= 2) return
-    const speed = 4.5 + Math.random() * 4
-    const angle = 0.3 + Math.random() * 0.2
-    shooting.push({
-      x: width * (0.05 + Math.random() * 0.72),
-      y: height * (0.04 + Math.random() * 0.28),
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      life: 1 + Math.random() * 0.8,
-      length: 60 + Math.random() * 60,
-    })
+    if (shooting.length >= 4) return
+    const count = Math.random() < 0.25 ? 2 + Math.floor(Math.random() * 3) : 1
+    const baseX = width * (0.05 + Math.random() * 0.72)
+    const baseY = height * (0.04 + Math.random() * 0.28)
+    const baseSpeed = 4.5 + Math.random() * 4
+    const baseAngle = 0.3 + Math.random() * 0.2
+    const available = Math.min(count, 4 - shooting.length)
+    for (let index = 0; index < available; index += 1) {
+      const speed = baseSpeed * (0.86 + Math.random() * 0.28)
+      const angle = baseAngle + (Math.random() - 0.5) * 0.08
+      shooting.push({
+        x: baseX + (Math.random() - 0.5) * 80,
+        y: baseY + (Math.random() - 0.5) * 40,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1 + Math.random() * 0.8,
+        length: 60 + Math.random() * 60,
+      })
+    }
   }
 
   function updateShooting(delta) {
     shootingClock += delta * 0.016
     if (shootingClock >= nextShooting) {
       spawnShooting()
-      if (Math.random() < 0.32) spawnShooting()
       nextShooting = shootingClock + 5 + Math.random() * 8
     }
     const horizon = height * 0.56
