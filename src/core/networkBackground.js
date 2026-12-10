@@ -8,10 +8,6 @@ export function createNetworkBackground() {
   glowCanvas.width = 64
   glowCanvas.height = 64
   const glowContext = glowCanvas.getContext('2d')
-  const redCanvas = document.createElement('canvas')
-  redCanvas.width = 64
-  redCanvas.height = 64
-  const redContext = redCanvas.getContext('2d')
   const pointer = { x: -9999, y: -9999 }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -27,11 +23,8 @@ export function createNetworkBackground() {
   let elapsed = 0
   let nodes = []
   let edges = []
-  let edgeOrder = []
-  let spawnCursor = 0
   let adjacency = []
-  let packets = []
-  let flashes = []
+  let route = null
 
   function readPalette() {
     const styles = getComputedStyle(document.documentElement)
@@ -46,16 +39,6 @@ export function createNetworkBackground() {
     gradient.addColorStop(1, 'transparent')
     glowContext.fillStyle = gradient
     glowContext.fillRect(0, 0, 64, 64)
-  }
-
-  function buildRedGlow() {
-    redContext.clearRect(0, 0, 64, 64)
-    const gradient = redContext.createRadialGradient(32, 32, 0, 32, 32, 32)
-    gradient.addColorStop(0, '#ff4d6d')
-    gradient.addColorStop(0.35, '#ff3355')
-    gradient.addColorStop(1, 'transparent')
-    redContext.fillStyle = gradient
-    redContext.fillRect(0, 0, 64, 64)
   }
 
   function addEdge(from, to, seen) {
@@ -130,15 +113,6 @@ export function createNetworkBackground() {
         }
       }
     }
-
-    edgeOrder = edges.map((_, index) => index)
-    for (let i = edgeOrder.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1))
-      ;[edgeOrder[i], edgeOrder[j]] = [edgeOrder[j], edgeOrder[i]]
-    }
-    spawnCursor = 0
-    packets = []
-    flashes = []
   }
 
   function resize() {
@@ -150,20 +124,21 @@ export function createNetworkBackground() {
     canvas.style.width = `${width}px`
     canvas.style.height = `${height}px`
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const count = Math.max(40, Math.min(120, Math.round((width * height) / 24000)))
+    const count = Math.max(40, Math.min(110, Math.round((width * height) / 26000)))
     nodes = Array.from({ length: count }, () => {
       const depth = 0.4 + Math.random() * 0.6
       return {
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.45 * depth,
-        vy: (Math.random() - 0.5) * 0.45 * depth,
+        vx: (Math.random() - 0.5) * 0.4 * depth,
+        vy: (Math.random() - 0.5) * 0.4 * depth,
         depth,
-        size: 0.7 + depth * 1.6,
+        size: 0.7 + depth * 1.5,
         phase: Math.random() * Math.PI * 2,
       }
     })
     buildGraph()
+    pickRoute()
   }
 
   function controlPoint(edge) {
@@ -194,17 +169,80 @@ export function createNetworkBackground() {
     }
   }
 
-  function spawnPacket() {
-    if (!edgeOrder.length || packets.length >= 8) return
-    const edgeIndex = edgeOrder[spawnCursor % edgeOrder.length]
-    spawnCursor += 1
-    const edge = edges[edgeIndex]
-    if (!edge) return
-    const reverse = Math.random() < 0.5
-    const from = reverse ? edge.b : edge.a
-    const to = reverse ? edge.a : edge.b
-    const length = Math.hypot(nodes[edge.a].x - nodes[edge.b].x, nodes[edge.a].y - nodes[edge.b].y) || 1
-    packets.push({ edge, reverse, from, to, progress: 0, speed: 220 + Math.random() * 200 })
+  function pickRoute() {
+    if (nodes.length < 2) {
+      route = null
+      return
+    }
+    const count = nodes.length
+    const source = Math.floor(Math.random() * count)
+    const distance = new Array(count).fill(-1)
+    const parentNode = new Array(count).fill(-1)
+    const parentEdge = new Array(count).fill(-1)
+    const queue = [source]
+    distance[source] = 0
+    for (let head = 0; head < queue.length; head += 1) {
+      const current = queue[head]
+      for (const link of adjacency[current]) {
+        if (distance[link.to] === -1) {
+          distance[link.to] = distance[current] + 1
+          parentNode[link.to] = current
+          parentEdge[link.to] = link.edge
+          queue.push(link.to)
+        }
+      }
+    }
+
+    let target = -1
+    let farthest = -1
+    for (let i = 0; i < count; i += 1) {
+      if (i === source || distance[i] < 2) continue
+      const spread = Math.hypot(nodes[i].x - nodes[source].x, nodes[i].y - nodes[source].y)
+      if (spread > farthest) {
+        farthest = spread
+        target = i
+      }
+    }
+    if (target < 0) {
+      let hops = -1
+      for (let i = 0; i < count; i += 1) {
+        if (i !== source && distance[i] > hops) {
+          hops = distance[i]
+          target = i
+        }
+      }
+    }
+    if (target < 0) {
+      route = null
+      return
+    }
+
+    const edgeSeq = []
+    const nodeSeq = [target]
+    let current = target
+    while (current !== source) {
+      const edgeIndex = parentEdge[current]
+      if (edgeIndex < 0) break
+      edgeSeq.push(edgeIndex)
+      current = parentNode[current]
+      nodeSeq.push(current)
+    }
+    if (!edgeSeq.length) {
+      route = null
+      return
+    }
+    edgeSeq.reverse()
+    nodeSeq.reverse()
+    route = {
+      edges: edgeSeq,
+      nodes: nodeSeq,
+      cursor: 0,
+      progress: 0,
+      state: 'travel',
+      disconnectIndex: 0,
+      timer: 0,
+      cooldown: 0,
+    }
   }
 
   function step(delta) {
@@ -229,31 +267,58 @@ export function createNetworkBackground() {
       const dy = node.y - pointer.y
       const distance = Math.hypot(dx, dy)
       if (distance > 0.001 && distance < 130) {
-        const force = ((130 - distance) / 130) * 0.55 * delta
+        const force = ((130 - distance) / 130) * 0.5 * delta
         node.x += (dx / distance) * force
         node.y += (dy / distance) * force
       }
     }
 
-    if (Math.random() < 0.08) spawnPacket()
-    for (let index = packets.length - 1; index >= 0; index -= 1) {
-      const packet = packets[index]
-      const length = Math.hypot(nodes[packet.edge.a].x - nodes[packet.edge.b].x, nodes[packet.edge.a].y - nodes[packet.edge.b].y) || 1
-      packet.progress += ((packet.speed / 60) / length) * delta
-      if (packet.progress >= 1) {
-        flashes.push({ node: packet.to, life: 1 })
-        packets.splice(index, 1)
-      }
+    if (!route) {
+      pickRoute()
+      return
     }
-    for (let index = flashes.length - 1; index >= 0; index -= 1) {
-      flashes[index].life -= delta * 0.02
-      if (flashes[index].life <= 0) flashes.splice(index, 1)
+
+    if (route.state === 'travel') {
+      const edge = edges[route.edges[route.cursor]]
+      if (!edge) {
+        route.state = 'disconnect'
+        return
+      }
+      const chord = Math.hypot(nodes[edge.a].x - nodes[edge.b].x, nodes[edge.a].y - nodes[edge.b].y) || 1
+      const speed = 300 + intensity * 200
+      route.progress += ((speed / 60) / chord) * delta
+      if (route.progress >= 1) {
+        route.cursor += 1
+        route.progress = 0
+        if (route.cursor >= route.edges.length) {
+          route.cursor = route.edges.length - 1
+          route.progress = 1
+          route.state = 'disconnect'
+          route.disconnectIndex = 0
+          route.timer = 0
+        }
+      }
+    } else if (route.state === 'disconnect') {
+      route.timer += delta * 0.016
+      const interval = 0.16
+      while (route.timer >= interval && route.state === 'disconnect') {
+        route.timer -= interval
+        route.disconnectIndex += 1
+        if (route.disconnectIndex >= route.edges.length) {
+          route.state = 'cooldown'
+          route.cooldown = 0.9
+          break
+        }
+      }
+    } else if (route.state === 'cooldown') {
+      route.cooldown -= delta * 0.016
+      if (route.cooldown <= 0) pickRoute()
     }
   }
 
-  function drawEdges() {
-    context.strokeStyle = color
-    context.globalAlpha = 0.05 + intensity * 0.14
+  function drawBaseEdges() {
+    context.strokeStyle = accent
+    context.globalAlpha = 0.08 + intensity * 0.14
     context.lineWidth = 0.7
     context.beginPath()
     for (const edge of edges) {
@@ -265,72 +330,70 @@ export function createNetworkBackground() {
     context.lineWidth = 1
   }
 
-  function drawPackets() {
-    for (const packet of packets) {
-      const curve = controlPoint(packet.edge)
-      const direction = packet.reverse ? -1 : 1
-      const base = packet.reverse ? 1 - packet.progress : packet.progress
-      for (let trail = 2; trail >= 0; trail -= 1) {
-        const t = Math.min(1, Math.max(0, base - direction * trail * 0.045))
-        const position = pointAt(curve, t)
-        const size = trail === 0 ? 26 : 14
-        context.globalAlpha = (trail === 0 ? 0.85 : 0.22) * (0.5 + intensity * 0.5)
-        context.drawImage(glowCanvas, position.x - size / 2, position.y - size / 2, size, size)
-        if (trail === 0) {
-          context.globalAlpha = 0.95
-          context.fillStyle = color
-          context.beginPath()
-          context.arc(position.x, position.y, 1.9, 0, Math.PI * 2)
-          context.fill()
-        }
-      }
+  function drawRoute() {
+    if (!route || route.state === 'cooldown') return
+    const start = route.state === 'disconnect' ? route.disconnectIndex : 0
+    if (start >= route.edges.length) return
+    context.beginPath()
+    for (let index = start; index < route.edges.length; index += 1) {
+      const edge = edges[route.edges[index]]
+      if (!edge) continue
+      const curve = controlPoint(edge)
+      context.moveTo(curve.ax, curve.ay)
+      context.quadraticCurveTo(curve.cx, curve.cy, curve.bx, curve.by)
     }
+    context.strokeStyle = color
+    context.globalAlpha = 0.1 + intensity * 0.12
+    context.lineWidth = 5
+    context.stroke()
+    context.globalAlpha = 0.45 + intensity * 0.35
+    context.lineWidth = 1.4
+    context.stroke()
+    context.lineWidth = 1
   }
 
   function drawNodes() {
     for (const node of nodes) {
-      const breath = 0.72 + 0.28 * Math.sin(elapsed * 1.4 + node.phase)
-      const glowSize = 14 + node.depth * 20
-      context.globalAlpha = Math.min(0.7, (0.1 + intensity * 0.26) * breath)
-      context.drawImage(glowCanvas, node.x - glowSize / 2, node.y - glowSize / 2, glowSize, glowSize)
-      context.globalAlpha = Math.min(0.95, 0.35 + intensity * 0.55)
+      const twinkle = 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.6 + node.phase), 2)
+      context.globalAlpha = (0.22 + intensity * 0.45) * twinkle
       context.fillStyle = node.depth > 0.75 ? accent : color
       context.beginPath()
-      context.arc(node.x, node.y, node.size, 0, Math.PI * 2)
+      context.arc(node.x, node.y, node.size * (0.8 + twinkle * 0.4), 0, Math.PI * 2)
       context.fill()
     }
   }
 
-  function drawFlashes() {
-    for (const flash of flashes) {
-      const node = nodes[flash.node]
-      if (!node) continue
-      const blink = Math.abs(Math.sin((1 - flash.life) * Math.PI * 3))
-      const size = 42 + (1 - flash.life) * 54
-      context.globalAlpha = blink * flash.life * 0.95
-      context.drawImage(redCanvas, node.x - size / 2, node.y - size / 2, size, size)
-      context.globalAlpha = blink * flash.life
-      context.fillStyle = '#ff4d6d'
-      context.beginPath()
-      context.arc(node.x, node.y, 2.4 + (1 - flash.life) * 2.2, 0, Math.PI * 2)
-      context.fill()
+  function drawPacket() {
+    if (!route || route.state !== 'travel') return
+    const edge = edges[route.edges[route.cursor]]
+    if (!edge) return
+    const fromNode = route.nodes[route.cursor]
+    const reverse = edge.a !== fromNode
+    const curve = controlPoint(edge)
+    const base = reverse ? 1 - route.progress : route.progress
+    const direction = reverse ? -1 : 1
+    for (let trail = 2; trail >= 0; trail -= 1) {
+      const t = Math.min(1, Math.max(0, base - direction * trail * 0.05))
+      const position = pointAt(curve, t)
+      const size = trail === 0 ? 26 : 13
+      context.globalAlpha = (trail === 0 ? 0.85 : 0.22) * (0.5 + intensity * 0.5)
+      context.drawImage(glowCanvas, position.x - size / 2, position.y - size / 2, size, size)
+      if (trail === 0) {
+        context.globalAlpha = 0.95
+        context.fillStyle = color
+        context.beginPath()
+        context.arc(position.x, position.y, 1.9, 0, Math.PI * 2)
+        context.fill()
+      }
     }
   }
 
   function draw() {
     context.clearRect(0, 0, width, height)
-
-    if (pointer.x > -1000) {
-      const pointerGlow = 190
-      context.globalAlpha = 0.05 + intensity * 0.08
-      context.drawImage(glowCanvas, pointer.x - pointerGlow / 2, pointer.y - pointerGlow / 2, pointerGlow, pointerGlow)
-    }
-
-    drawEdges()
+    drawBaseEdges()
+    drawRoute()
     drawNodes()
-    drawPackets()
-    drawFlashes()
-
+    drawPacket()
     context.globalAlpha = 1
   }
 
@@ -396,7 +459,6 @@ export function createNetworkBackground() {
       color = nextColor
       readPalette()
       buildGlow()
-      buildRedGlow()
       canvas.classList.toggle('is-active', active)
       if (active) {
         resize()
