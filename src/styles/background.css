@@ -49,20 +49,52 @@ body.bg-static .liquid-blob {
   display: none;
   overflow: hidden;
   pointer-events: none;
+  isolation: isolate;
 }
 
 .liquid-bg.is-active {
   display: block;
 }
 
+.liquid-bg::before {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  z-index: 1;
+  background: conic-gradient(
+    from 0deg at 50% 50%,
+    transparent 0deg,
+    color-mix(in srgb, var(--accent3) 42%, transparent) 35deg,
+    transparent 110deg,
+    transparent 210deg,
+    color-mix(in srgb, var(--accent) 36%, transparent) 250deg,
+    transparent 330deg
+  );
+  filter: blur(55px);
+  mix-blend-mode: screen;
+  opacity: calc(var(--liquid-intensity, 0.6) * 0.85);
+  animation: liquidSpin 38s linear infinite;
+  will-change: transform;
+}
+
+.liquid-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, transparent 38%, rgba(5, 5, 10, 0.58) 100%);
+}
+
 .liquid-blob {
   position: absolute;
+  z-index: 0;
   width: 55vmax;
   height: 55vmax;
   border-radius: 50%;
   filter: blur(70px);
   mix-blend-mode: screen;
-  opacity: calc(var(--liquid-intensity, 0.6) * 0.55);
+  opacity: calc(var(--liquid-intensity, 0.6) * 0.62);
   animation: liquidDrift 24s ease-in-out infinite alternate;
   will-change: transform;
 }
@@ -105,8 +137,47 @@ body.bg-static .liquid-blob {
   animation-delay: -16s;
 }
 
+.liquid-blob--6 {
+  top: 6%;
+  left: 52%;
+  width: 36vmax;
+  height: 36vmax;
+  filter: blur(44px);
+  opacity: calc(var(--liquid-intensity, 0.6) * 0.55);
+  background: radial-gradient(circle at 50% 50%, var(--accent3) 0%, transparent 64%);
+  animation-duration: 21s;
+  animation-delay: -6s;
+}
+
+.liquid-blob--7 {
+  top: 38%;
+  left: 58%;
+  width: 24vmax;
+  height: 24vmax;
+  filter: blur(26px);
+  opacity: calc(var(--liquid-intensity, 0.6) * 0.5);
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent3) 90%, white), transparent 60%);
+  animation-duration: 17s;
+  animation-delay: -9s;
+}
+
+.liquid-blob--8 {
+  bottom: -8%;
+  left: -8%;
+  width: 32vmax;
+  height: 32vmax;
+  filter: blur(48px);
+  opacity: calc(var(--liquid-intensity, 0.6) * 0.48);
+  background: radial-gradient(circle at 50% 50%, var(--accent) 0%, transparent 66%);
+  animation-duration: 26s;
+  animation-delay: -14s;
+}
+
 .liquid-bg.is-static .liquid-blob,
-body.tab-hidden .liquid-blob {
+.liquid-bg.is-static::before,
+body.bg-static .liquid-bg::before,
+body.tab-hidden .liquid-blob,
+body.tab-hidden .liquid-bg::before {
   animation-play-state: paused !important;
 }
 
@@ -138,6 +209,12 @@ body.tab-hidden .liquid-blob {
 
 .grid-bg.is-active {
   display: block;
+}
+
+@keyframes liquidSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes liquidDrift {

@@ -15,9 +15,26 @@ export function createAsciiBackground() {
   let color = '#c4b5fd'
   let width = 0
   let height = 0
+  let cell = 16
   let frame = 0
   let lastTime = 0
   let elapsed = 0
+  let streams = []
+
+  function makeStreams() {
+    const count = Math.max(6, Math.min(18, Math.round(width / 130)))
+    const columns = Math.ceil(width / cell)
+    streams = Array.from({ length: count }, () => {
+      const trail = 5 + Math.floor(Math.random() * 9)
+      return {
+        x: Math.floor(Math.random() * columns) * cell,
+        y: Math.random() * height,
+        speed: cell * (0.18 + Math.random() * 0.55),
+        trail,
+        seed: Math.random() * 1000,
+      }
+    })
+  }
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -28,14 +45,24 @@ export function createAsciiBackground() {
     canvas.style.width = `${width}px`
     canvas.style.height = `${height}px`
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
+    cell = Math.max(15, Math.round(width / 90))
+    makeStreams()
   }
 
-  function draw() {
-    if (!width || !height) return
-    const cell = Math.max(15, Math.round(width / 90))
+  function drawAura() {
+    if (pointer.x < -1000) return
+    const aura = context.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 300)
+    aura.addColorStop(0, color)
+    aura.addColorStop(1, 'transparent')
+    context.globalAlpha = 0.04 + intensity * 0.06
+    context.fillStyle = aura
+    context.fillRect(0, 0, width, height)
+    context.globalAlpha = 1
+  }
+
+  function drawField() {
     const columns = Math.ceil(width / cell)
     const rows = Math.ceil(height / cell)
-    context.clearRect(0, 0, width, height)
     context.font = `${cell - 2}px "DM Mono", ui-monospace, monospace`
     context.textBaseline = 'top'
     context.fillStyle = color
@@ -53,10 +80,52 @@ export function createAsciiBackground() {
         const value = Math.max(0, (field + 3) / 6) * (0.35 + intensity * 0.65) + boost * 0.5
         if (value < 0.3) continue
         const character = CHARSET[Math.min(CHARSET.length - 1, Math.floor(value * CHARSET.length))]
-        context.globalAlpha = Math.min(0.85, 0.06 + value * 0.5 * intensity + boost * 0.3)
+        context.globalAlpha = Math.min(0.7, 0.05 + value * 0.38 * intensity + boost * 0.24)
         context.fillText(character, x, y)
       }
     }
+  }
+
+  function drawStreams() {
+    context.font = `${cell - 2}px "DM Mono", ui-monospace, monospace`
+    context.textBaseline = 'top'
+    context.fillStyle = color
+    for (const stream of streams) {
+      for (let index = 0; index < stream.trail; index += 1) {
+        const y = stream.y - index * cell
+        if (y < -cell || y > height) continue
+        const charIndex = (Math.floor(stream.seed) + index * 5) % CHARSET.length
+        const character = CHARSET[Math.max(1, charIndex)]
+        const falloff = 1 - index / stream.trail
+        context.globalAlpha = falloff * (0.1 + intensity * 0.32)
+        context.fillText(character, stream.x, y)
+      }
+      if (stream.y >= 0 && stream.y <= height) {
+        context.globalAlpha = 0.42 + intensity * 0.32
+        context.fillText(CHARSET[CHARSET.length - 1], stream.x, stream.y)
+      }
+    }
+    context.globalAlpha = 1
+  }
+
+  function drawOverlay() {
+    context.fillStyle = 'rgba(0, 0, 0, 0.06)'
+    for (let y = 0; y < height; y += 4) context.fillRect(0, y, width, 1)
+
+    const vignette = context.createRadialGradient(width / 2, height * 0.48, Math.min(width, height) * 0.25, width / 2, height * 0.48, Math.max(width, height) * 0.8)
+    vignette.addColorStop(0, 'transparent')
+    vignette.addColorStop(1, 'rgba(4, 4, 8, 0.66)')
+    context.fillStyle = vignette
+    context.fillRect(0, 0, width, height)
+  }
+
+  function draw() {
+    if (!width || !height) return
+    context.clearRect(0, 0, width, height)
+    drawAura()
+    drawField()
+    drawStreams()
+    drawOverlay()
     context.globalAlpha = 1
   }
 
@@ -70,6 +139,13 @@ export function createAsciiBackground() {
     if (now - lastTime < 66) return
     lastTime = now
     elapsed += 0.08
+    for (const stream of streams) {
+      stream.y += stream.speed
+      if (stream.y - stream.trail * cell > height) {
+        stream.y = -cell * Math.random() * 6
+        stream.x = Math.floor(Math.random() * Math.ceil(width / cell)) * cell
+      }
+    }
     draw()
   }
 
@@ -103,7 +179,6 @@ export function createAsciiBackground() {
     if (!active) return
     resize()
     syncLoop()
-    if (!motion || reducedMotion) draw()
   }
 
   function onVisibility() {

@@ -2,7 +2,7 @@ export function createLiquidBackground() {
   const container = document.createElement('div')
   container.className = 'liquid-bg'
   container.setAttribute('aria-hidden', 'true')
-  for (let index = 1; index <= 5; index += 1) {
+  for (let index = 1; index <= 8; index += 1) {
     const blob = document.createElement('span')
     blob.className = `liquid-blob liquid-blob--${index}`
     container.appendChild(blob)
