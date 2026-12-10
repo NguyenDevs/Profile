@@ -7,6 +7,7 @@ import { createStarsBackground } from './starsBackground.js'
 import { createWavesBackground } from './wavesBackground.js'
 import { createRainBackground } from './rainBackground.js'
 import { createTopoBackground } from './topoBackground.js'
+import { syncMusicPlayerMode } from './playerMode.js'
 import { accentColor, applyPalette, applyTheme, paletteFromHue } from './settings.js'
 
 const RGB_INTERVAL_MS = 120
@@ -68,6 +69,7 @@ export function createAppearance(initialSettings) {
     applyGlass(settings)
     document.body.dataset.bg = settings.backgroundStyle
     document.body.classList.toggle('content-hidden', Boolean(settings.hideContent))
+    syncMusicPlayerMode()
     document.documentElement.style.setProperty('--bg-intensity', String(settings.backgroundIntensity / 100))
     document.body.classList.toggle('bg-static', !settings.backgroundMotion)
 
