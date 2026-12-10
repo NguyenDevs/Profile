@@ -337,6 +337,33 @@ body.tab-hidden .liquid-blob {
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
 }
 
+.theme-color-input {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 255, 255, 0.28);
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  overflow: hidden;
+}
+
+.theme-color-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.theme-color-input::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+.theme-color-input.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+}
+
 @media (max-width: 1024px) {
   .settings-ui {
     display: none;

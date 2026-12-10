@@ -129,5 +129,9 @@ export function createAsciiBackground() {
         context.clearRect(0, 0, width, height)
       }
     },
+    setColor(nextColor) {
+      color = nextColor
+      if (active && (!motion || reducedMotion)) draw()
+    },
   }
 }
