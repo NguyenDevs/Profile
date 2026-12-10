@@ -82,6 +82,15 @@ function panelMarkup(settings) {
         </label>
       </div>
     </div>
+    <div class="settings-field">
+      <div class="settings-row">
+        <span>Hide content</span>
+        <label class="settings-switch">
+          <input type="checkbox" data-setting="hideContent"${settings.hideContent ? ' checked' : ''}>
+          <span class="settings-switch-track"><span class="settings-switch-thumb"></span></span>
+        </label>
+      </div>
+    </div>
   `
 }
 
@@ -116,6 +125,7 @@ export function initSettingsPanel({ settings, onChange }) {
   const glassTintOutput = root.querySelector('[data-glass-color-output]')
   const customColorInput = root.querySelector('[data-setting="customColor"]')
   const rgbInput = root.querySelector('[data-setting="rgbMode"]')
+  const hideInput = root.querySelector('[data-setting="hideContent"]')
   const swatches = Array.from(root.querySelectorAll('.theme-swatch'))
 
   const next = { ...settings }
@@ -227,6 +237,11 @@ export function initSettingsPanel({ settings, onChange }) {
 
   rgbInput.addEventListener('change', () => {
     next.rgbMode = rgbInput.checked
+    commit(true)
+  })
+
+  hideInput.addEventListener('change', () => {
+    next.hideContent = hideInput.checked
     commit(true)
   })
 

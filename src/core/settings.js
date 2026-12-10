@@ -1,4 +1,6 @@
-import { DEFAULT_SETTINGS, SETTINGS_COOKIE, THEMES } from '../config/settings.js'
+import { BACKGROUND_STYLES, DEFAULT_SETTINGS, SETTINGS_COOKIE, THEMES } from '../config/settings.js'
+
+const STYLE_VALUES = new Set(BACKGROUND_STYLES.map((style) => style.value))
 
 function readCookie(name) {
   const match = document.cookie.split('; ').find((row) => row.startsWith(`${name}=`))
@@ -9,7 +11,9 @@ export function loadSettings() {
   const raw = readCookie(SETTINGS_COOKIE)
   if (!raw) return { ...DEFAULT_SETTINGS }
   try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(decodeURIComponent(raw)) }
+    const stored = { ...DEFAULT_SETTINGS, ...JSON.parse(decodeURIComponent(raw)) }
+    if (!STYLE_VALUES.has(stored.backgroundStyle)) stored.backgroundStyle = DEFAULT_SETTINGS.backgroundStyle
+    return stored
   } catch {
     return { ...DEFAULT_SETTINGS }
   }

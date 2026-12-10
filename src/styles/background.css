@@ -1,21 +1,23 @@
 body[data-bg="ascii"] .gradient-bg,
-body[data-bg="liquid"] .gradient-bg,
+body[data-bg="flow"] .gradient-bg,
 body[data-bg="network"] .gradient-bg,
 body[data-bg="grid"] .gradient-bg,
 body[data-bg="stars"] .gradient-bg,
 body[data-bg="waves"] .gradient-bg,
 body[data-bg="rain"] .gradient-bg,
+body[data-bg="topo"] .gradient-bg,
 body[data-bg="minimal"] .gradient-bg {
   display: none;
 }
 
 body[data-bg="ascii"] .bg-text-strip,
-body[data-bg="liquid"] .bg-text-strip,
+body[data-bg="flow"] .bg-text-strip,
 body[data-bg="network"] .bg-text-strip,
 body[data-bg="grid"] .bg-text-strip,
 body[data-bg="stars"] .bg-text-strip,
 body[data-bg="waves"] .bg-text-strip,
 body[data-bg="rain"] .bg-text-strip,
+body[data-bg="topo"] .bg-text-strip,
 body[data-bg="minimal"] .bg-text-strip {
   display: none;
 }
@@ -25,8 +27,7 @@ body.bg-static .gradient-bg .g2,
 body.bg-static .gradient-bg .g3,
 body.bg-static .gradient-bg .g4,
 body.bg-static .gradient-bg .g5,
-body.bg-static .gradient-bg .interactive,
-body.bg-static .liquid-blob {
+body.bg-static .gradient-bg .interactive {
   animation-play-state: paused !important;
 }
 
@@ -42,149 +43,12 @@ body.bg-static .liquid-blob {
   display: block;
 }
 
-.liquid-bg {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  display: none;
-  overflow: hidden;
-  pointer-events: none;
-  isolation: isolate;
-}
-
-.liquid-bg.is-active {
-  display: block;
-}
-
-.liquid-bg::before {
-  content: '';
-  position: absolute;
-  inset: -25%;
-  z-index: 1;
-  background: conic-gradient(
-    from 0deg at 50% 50%,
-    transparent 0deg,
-    color-mix(in srgb, var(--accent3) 42%, transparent) 35deg,
-    transparent 110deg,
-    transparent 210deg,
-    color-mix(in srgb, var(--accent) 36%, transparent) 250deg,
-    transparent 330deg
-  );
-  filter: blur(55px);
-  mix-blend-mode: screen;
-  opacity: calc(var(--liquid-intensity, 0.6) * 0.85);
-  animation: liquidSpin 38s linear infinite;
-  will-change: transform;
-}
-
-.liquid-bg::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 42%, transparent 38%, rgba(5, 5, 10, 0.58) 100%);
-}
-
-.liquid-blob {
-  position: absolute;
-  z-index: 0;
-  width: 55vmax;
-  height: 55vmax;
-  border-radius: 50%;
-  filter: blur(70px);
-  mix-blend-mode: screen;
-  opacity: calc(var(--liquid-intensity, 0.6) * 0.62);
-  animation: liquidDrift 24s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-.liquid-blob--1 {
-  top: -25%;
-  left: -15%;
-  background: radial-gradient(circle at 50% 50%, var(--accent) 0%, transparent 66%);
-}
-
-.liquid-blob--2 {
-  top: 5%;
-  right: -20%;
-  background: radial-gradient(circle at 50% 50%, var(--accent2) 0%, transparent 66%);
-  animation-duration: 31s;
-  animation-delay: -7s;
-}
-
-.liquid-blob--3 {
-  bottom: -30%;
-  left: 10%;
-  background: radial-gradient(circle at 50% 50%, var(--accent3) 0%, transparent 66%);
-  animation-duration: 27s;
-  animation-delay: -12s;
-}
-
-.liquid-blob--4 {
-  bottom: -20%;
-  right: 5%;
-  background: radial-gradient(circle at 50% 50%, var(--accent) 0%, transparent 66%);
-  animation-duration: 35s;
-  animation-delay: -3s;
-}
-
-.liquid-blob--5 {
-  top: 25%;
-  left: 35%;
-  background: radial-gradient(circle at 50% 50%, var(--accent2) 0%, transparent 66%);
-  animation-duration: 22s;
-  animation-delay: -16s;
-}
-
-.liquid-blob--6 {
-  top: 6%;
-  left: 52%;
-  width: 36vmax;
-  height: 36vmax;
-  filter: blur(44px);
-  opacity: calc(var(--liquid-intensity, 0.6) * 0.55);
-  background: radial-gradient(circle at 50% 50%, var(--accent3) 0%, transparent 64%);
-  animation-duration: 21s;
-  animation-delay: -6s;
-}
-
-.liquid-blob--7 {
-  top: 38%;
-  left: 58%;
-  width: 24vmax;
-  height: 24vmax;
-  filter: blur(26px);
-  opacity: calc(var(--liquid-intensity, 0.6) * 0.5);
-  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent3) 90%, white), transparent 60%);
-  animation-duration: 17s;
-  animation-delay: -9s;
-}
-
-.liquid-blob--8 {
-  bottom: -8%;
-  left: -8%;
-  width: 32vmax;
-  height: 32vmax;
-  filter: blur(48px);
-  opacity: calc(var(--liquid-intensity, 0.6) * 0.48);
-  background: radial-gradient(circle at 50% 50%, var(--accent) 0%, transparent 66%);
-  animation-duration: 26s;
-  animation-delay: -14s;
-}
-
-.liquid-bg.is-static .liquid-blob,
-.liquid-bg.is-static::before,
-body.bg-static .liquid-bg::before,
-body.tab-hidden .liquid-blob,
-body.tab-hidden .liquid-bg::before {
-  animation-play-state: paused !important;
-}
-
 .network-bg,
+.flow-bg,
 .stars-bg,
 .waves-bg,
-.rain-bg {
+.rain-bg,
+.topo-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -193,9 +57,11 @@ body.tab-hidden .liquid-bg::before {
 }
 
 .network-bg.is-active,
+.flow-bg.is-active,
 .stars-bg.is-active,
 .waves-bg.is-active,
-.rain-bg.is-active {
+.rain-bg.is-active,
+.topo-bg.is-active {
   display: block;
 }
 
@@ -209,27 +75,6 @@ body.tab-hidden .liquid-bg::before {
 
 .grid-bg.is-active {
   display: block;
-}
-
-@keyframes liquidSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes liquidDrift {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-    border-radius: 52% 48% 61% 39% / 43% 56% 44% 57%;
-  }
-  50% {
-    transform: translate3d(6%, -8%, 0) scale(1.16) rotate(18deg);
-    border-radius: 61% 39% 43% 57% / 52% 44% 56% 48%;
-  }
-  100% {
-    transform: translate3d(-7%, 6%, 0) scale(0.94) rotate(-14deg);
-    border-radius: 44% 56% 52% 48% / 61% 43% 57% 39%;
-  }
 }
 
 .settings-ui {
@@ -460,7 +305,7 @@ body.tab-hidden .liquid-bg::before {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(22px) saturate(1.3);
   -webkit-backdrop-filter: blur(22px) saturate(1.3);
-  max-height: 320px;
+  max-height: 360px;
   overflow-y: auto;
 }
 
@@ -603,11 +448,24 @@ body.tab-hidden .liquid-bg::before {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .liquid-blob {
-    animation: none !important;
-  }
+body.content-hidden .wrapper,
+body.content-hidden .projects-container {
+  display: none !important;
+}
 
+body.content-hidden .music-player {
+  display: block !important;
+}
+
+body.content-hidden .music-player .mini-player-ui {
+  display: none !important;
+}
+
+body.content-hidden .settings-ui {
+  display: grid !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
   .settings-panel {
     transition: none !important;
   }
