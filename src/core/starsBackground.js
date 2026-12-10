@@ -7,12 +7,6 @@ export function createStarsBackground() {
   const pointer = { x: 0.5, y: 0.5 }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const palette = { accent: '#a78bfa', accent2: '#7c3aed', accent3: '#c4b5fd' }
-  const nebulae = [
-    { x: 0.28, y: 0.32, r: 0.6, phase: 0, key: 'accent3' },
-    { x: 0.72, y: 0.26, r: 0.52, phase: 2.1, key: 'accent' },
-    { x: 0.52, y: 0.68, r: 0.64, phase: 4.2, key: 'accent2' },
-    { x: 0.16, y: 0.74, r: 0.44, phase: 1.2, key: 'accent3' },
-  ]
 
   let active = false
   let motion = true
@@ -42,25 +36,29 @@ export function createStarsBackground() {
     canvas.style.width = `${width}px`
     canvas.style.height = `${height}px`
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const count = Math.max(90, Math.min(260, Math.round((width * height) / 7000)))
+    const count = Math.max(180, Math.min(900, Math.round((width * height) / 2200)))
     stars = Array.from({ length: count }, () => {
       const depth = Math.random()
+      const large = Math.random() < 0.015
+      const size = large ? 1.9 + Math.random() * 1.1 : 0.3 + Math.pow(Math.random(), 1.7) * 1.6
+      const tintRoll = Math.random()
       return {
         x: Math.random() * width,
         y: Math.random() * height,
+        size,
         depth,
-        size: 0.4 + depth * 1.6,
-        speed: 0.12 + depth * 0.5,
         phase: Math.random() * Math.PI * 2,
-        tint: Math.random() < 0.18 ? palette.accent3 : '#f4f2fb',
-        bright: 0.55 + Math.random() * 0.45,
+        twinkleSpeed: 0.25 + Math.random() * 1.8,
+        twinkleAmount: 0.18 + Math.random() * 0.82,
+        bright: 0.4 + Math.random() * 0.6,
+        tint: tintRoll < 0.55 ? '#ffffff' : tintRoll < 0.82 ? '#f4f2fb' : tintRoll < 0.94 ? 'accent' : '#dbe6ff',
       }
     })
     shooting = []
   }
 
   function spawnShooting() {
-    if (shooting.length > 2) return
+    if (shooting.length >= 2) return
     const speed = 7 + Math.random() * 6
     const angle = Math.PI * (0.14 + Math.random() * 0.12)
     shooting.push({
@@ -69,23 +67,11 @@ export function createStarsBackground() {
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       life: 0.9 + Math.random() * 0.7,
-      maxLife: 1.6,
       length: 70 + Math.random() * 100,
     })
   }
 
-  function step(delta) {
-    for (const star of stars) {
-      star.y += star.speed * delta * 0.4
-      if (star.y > height) {
-        star.y = 0
-        star.x = Math.random() * width
-      }
-    }
-    if (elapsed > nextShooting) {
-      spawnShooting()
-      nextShooting = elapsed + 4 + Math.random() * 7
-    }
+  function stepShooting(delta) {
     for (let index = shooting.length - 1; index >= 0; index -= 1) {
       const meteor = shooting[index]
       meteor.x += meteor.vx * delta
@@ -95,65 +81,22 @@ export function createStarsBackground() {
     }
   }
 
-  function drawBand() {
-    context.save()
-    context.globalCompositeOperation = 'lighter'
-    context.translate(width / 2, height / 2)
-    context.rotate(-0.4)
-    const band = context.createLinearGradient(0, -height * 0.22, 0, height * 0.22)
-    band.addColorStop(0, 'transparent')
-    band.addColorStop(0.5, palette.accent3)
-    band.addColorStop(1, 'transparent')
-    context.globalAlpha = 0.03 + intensity * 0.05
-    context.fillStyle = band
-    context.fillRect(-width, -height * 0.22, width * 2, height * 0.44)
-    context.restore()
-  }
-
-  function drawNebulae() {
-    context.save()
-    context.globalCompositeOperation = 'lighter'
-    for (const nebula of nebulae) {
-      const centerX = width * (nebula.x + Math.sin(elapsed * 0.05 + nebula.phase) * 0.025)
-      const centerY = height * (nebula.y + Math.cos(elapsed * 0.04 + nebula.phase) * 0.02)
-      const radius = Math.min(width, height) * nebula.r
-      const color = palette[nebula.key] || palette.accent3
-      const gradient = context.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius)
-      gradient.addColorStop(0, color)
-      gradient.addColorStop(0.45, color)
-      gradient.addColorStop(1, 'transparent')
-      context.globalAlpha = (0.04 + intensity * 0.075) * (0.8 + 0.2 * Math.sin(elapsed * 0.3 + nebula.phase))
-      context.fillStyle = gradient
-      context.fillRect(centerX - radius, centerY - radius, radius * 2, radius * 2)
-    }
-    context.restore()
-  }
-
-  function draw() {
-    context.clearRect(0, 0, width, height)
-    drawBand()
-    drawNebulae()
-
-    const offsetX = (pointer.x - 0.5) * 26
-    const offsetY = (pointer.y - 0.5) * 18
+  function drawStars() {
+    const offsetX = (pointer.x - 0.5) * 10
+    const offsetY = (pointer.y - 0.5) * 7
     for (const star of stars) {
-      const twinkle = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * (0.6 + star.depth * 1.6) + star.phase), 2)
-      const alpha = Math.min(0.95, twinkle * (0.25 + intensity * 0.7) * star.bright)
-      const x = star.x - offsetX * star.depth
-      const y = star.y - offsetY * star.depth
-      context.fillStyle = star.tint
-      context.globalAlpha = alpha
+      const pulse = 0.5 + 0.5 * Math.sin(elapsed * star.twinkleSpeed + star.phase)
+      const shimmer = 0.5 + 0.5 * Math.sin(elapsed * star.twinkleSpeed * 2.6 + star.phase * 1.7)
+      const twinkle = 1 - star.twinkleAmount + star.twinkleAmount * Math.pow(pulse, 2.2) * (0.82 + 0.18 * shimmer)
+      context.globalAlpha = Math.min(0.95, twinkle * (0.3 + intensity * 0.62) * star.bright)
+      context.fillStyle = star.tint === 'accent' ? palette.accent3 : star.tint
       context.beginPath()
-      context.arc(x, y, star.size, 0, Math.PI * 2)
+      context.arc(star.x - offsetX * star.depth, star.y - offsetY * star.depth, star.size, 0, Math.PI * 2)
       context.fill()
-      if (star.size > 1.35) {
-        context.globalAlpha = alpha * 0.18
-        context.beginPath()
-        context.arc(x, y, star.size * 3, 0, Math.PI * 2)
-        context.fill()
-      }
     }
+  }
 
+  function drawShooting() {
     context.lineCap = 'round'
     for (const meteor of shooting) {
       const tailX = meteor.x - meteor.vx * (meteor.length / 10)
@@ -174,6 +117,12 @@ export function createStarsBackground() {
       context.arc(meteor.x, meteor.y, 1.7, 0, Math.PI * 2)
       context.fill()
     }
+  }
+
+  function draw() {
+    context.clearRect(0, 0, width, height)
+    drawStars()
+    drawShooting()
     context.globalAlpha = 1
   }
 
@@ -187,7 +136,11 @@ export function createStarsBackground() {
     const delta = Math.min((now - lastTime) / 16.667, 2)
     lastTime = now
     elapsed += delta * 0.016
-    step(delta)
+    if (elapsed > nextShooting) {
+      spawnShooting()
+      nextShooting = elapsed + 4 + Math.random() * 7
+    }
+    stepShooting(delta)
     draw()
   }
 
