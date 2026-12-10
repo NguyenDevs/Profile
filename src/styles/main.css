@@ -310,6 +310,15 @@ body {
     contain: layout style;
   }
 
+  .playlist-is-expanded .sidebar-section .cover {
+    height: 240px !important;
+  }
+
+  .playlist-is-expanded .sidebar-section .avatar-wrap {
+    margin-top: 40px !important;
+    opacity: 0;
+  }
+
   .main-content {
     background: rgba(255, 255, 255, 0.02);
     backdrop-filter: blur(5px);
