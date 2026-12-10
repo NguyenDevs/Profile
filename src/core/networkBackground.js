@@ -24,6 +24,7 @@ export function createNetworkBackground() {
   let elapsed = 0
   let nodes = []
   let route = null
+  let trail = []
   let idleTimer = 2
 
   function readPalette() {
@@ -64,6 +65,7 @@ export function createNetworkBackground() {
       }
     })
     route = null
+    trail = []
     idleTimer = 1.6 + Math.random() * 1.8
   }
 
@@ -141,10 +143,11 @@ export function createNetworkBackground() {
       path,
       cursor: 0,
       progress: 0,
-      speed: 420 + Math.random() * 220,
+      speed: 320 + Math.random() * 200,
       state: 'travel',
       fade: 1,
     }
+    trail = []
   }
 
   function step(delta) {
@@ -203,6 +206,7 @@ export function createNetworkBackground() {
       route.fade -= delta * 0.03
       if (route.fade <= 0) {
         route = null
+        trail = []
         idleTimer = 1.8 + Math.random() * 3
       }
     }
@@ -228,23 +232,29 @@ export function createNetworkBackground() {
     context.lineWidth = 1
   }
 
-  function drawRoute() {
-    if (!route) return
+  function packetPosition() {
+    if (!route || route.state !== 'travel') return null
+    const from = nodes[route.path[route.cursor]]
+    const to = nodes[route.path[route.cursor + 1]]
+    if (!from || !to) return null
+    const t = route.progress
+    return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }
+  }
+
+  function drawTrail() {
+    if (!route || trail.length < 2) return
     const alpha = route.state === 'fade' ? route.fade : 1
     context.strokeStyle = color
-    context.beginPath()
-    for (let index = 0; index < route.path.length - 1; index += 1) {
-      const from = nodes[route.path[index]]
-      const to = nodes[route.path[index + 1]]
-      context.moveTo(from.x, from.y)
-      context.lineTo(to.x, to.y)
+    context.lineCap = 'round'
+    for (let index = 1; index < trail.length; index += 1) {
+      const factor = index / (trail.length - 1)
+      context.globalAlpha = (0.1 + intensity * 0.5) * Math.pow(factor, 1.5) * alpha
+      context.lineWidth = 0.7 + factor * 0.9
+      context.beginPath()
+      context.moveTo(trail[index - 1].x, trail[index - 1].y)
+      context.lineTo(trail[index].x, trail[index].y)
+      context.stroke()
     }
-    context.globalAlpha = (0.08 + intensity * 0.08) * alpha
-    context.lineWidth = 4.5
-    context.stroke()
-    context.globalAlpha = (0.32 + intensity * 0.3) * alpha
-    context.lineWidth = 1.1
-    context.stroke()
     context.lineWidth = 1
   }
 
@@ -259,34 +269,28 @@ export function createNetworkBackground() {
     }
   }
 
-  function drawPacket() {
-    if (!route || route.state !== 'travel') return
-    const from = nodes[route.path[route.cursor]]
-    const to = nodes[route.path[route.cursor + 1]]
-    if (!from || !to) return
-    for (let trail = 2; trail >= 0; trail -= 1) {
-      const t = Math.min(1, Math.max(0, route.progress - trail * 0.06))
-      const x = from.x + (to.x - from.x) * t
-      const y = from.y + (to.y - from.y) * t
-      const size = trail === 0 ? 24 : 12
-      context.globalAlpha = (trail === 0 ? 0.85 : 0.22) * (0.5 + intensity * 0.5)
-      context.drawImage(glowCanvas, x - size / 2, y - size / 2, size, size)
-      if (trail === 0) {
-        context.globalAlpha = 0.95
-        context.fillStyle = color
-        context.beginPath()
-        context.arc(x, y, 1.8, 0, Math.PI * 2)
-        context.fill()
-      }
-    }
+  function drawPacket(position) {
+    if (!position) return
+    context.globalAlpha = 0.85 * (0.5 + intensity * 0.5)
+    context.drawImage(glowCanvas, position.x - 12, position.y - 12, 24, 24)
+    context.globalAlpha = 0.95
+    context.fillStyle = color
+    context.beginPath()
+    context.arc(position.x, position.y, 1.8, 0, Math.PI * 2)
+    context.fill()
   }
 
   function draw() {
+    const position = packetPosition()
+    if (position) {
+      trail.push({ x: position.x, y: position.y })
+      if (trail.length > 24) trail.shift()
+    }
     context.clearRect(0, 0, width, height)
     drawLocalLinks()
-    drawRoute()
+    drawTrail()
     drawNodes()
-    drawPacket()
+    drawPacket(position)
     context.globalAlpha = 1
   }
 
