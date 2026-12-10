@@ -3,13 +3,11 @@ import path from 'path';
 
 export default function handler(req, res) {
   try {
-    const musicDir = path.join(process.cwd(), 'assets', 'music');
+    const musicDir = path.join(process.cwd(), 'public', 'assets', 'music');
     
     if (!fs.existsSync(musicDir)) {
       return res.status(404).json({ 
-        error: 'Music directory not found', 
-        path: musicDir,
-        cwd: process.cwd()
+        error: 'Music directory not found'
       });
     }
 
