@@ -1,11 +1,21 @@
 body[data-bg="ascii"] .gradient-bg,
 body[data-bg="liquid"] .gradient-bg,
+body[data-bg="network"] .gradient-bg,
+body[data-bg="grid"] .gradient-bg,
+body[data-bg="stars"] .gradient-bg,
+body[data-bg="waves"] .gradient-bg,
+body[data-bg="rain"] .gradient-bg,
 body[data-bg="minimal"] .gradient-bg {
   display: none;
 }
 
 body[data-bg="ascii"] .bg-text-strip,
 body[data-bg="liquid"] .bg-text-strip,
+body[data-bg="network"] .bg-text-strip,
+body[data-bg="grid"] .bg-text-strip,
+body[data-bg="stars"] .bg-text-strip,
+body[data-bg="waves"] .bg-text-strip,
+body[data-bg="rain"] .bg-text-strip,
 body[data-bg="minimal"] .bg-text-strip {
   display: none;
 }
@@ -98,6 +108,36 @@ body.bg-static .liquid-blob {
 .liquid-bg.is-static .liquid-blob,
 body.tab-hidden .liquid-blob {
   animation-play-state: paused !important;
+}
+
+.network-bg,
+.stars-bg,
+.waves-bg,
+.rain-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: none;
+  pointer-events: none;
+}
+
+.network-bg.is-active,
+.stars-bg.is-active,
+.waves-bg.is-active,
+.rain-bg.is-active {
+  display: block;
+}
+
+.grid-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: none;
+  pointer-events: none;
+}
+
+.grid-bg.is-active {
+  display: block;
 }
 
 @keyframes liquidDrift {
@@ -297,7 +337,7 @@ body.tab-hidden .liquid-blob {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  max-height: 220px;
+  max-height: 320px;
   overflow-y: auto;
 }
 

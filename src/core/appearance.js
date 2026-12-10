@@ -1,6 +1,11 @@
 import { createAuroraCursor, createTextStrip } from './background.js'
 import { createAsciiBackground } from './asciiBackground.js'
 import { createLiquidBackground } from './liquidBackground.js'
+import { createNetworkBackground } from './networkBackground.js'
+import { createGridBackground } from './gridBackground.js'
+import { createStarsBackground } from './starsBackground.js'
+import { createWavesBackground } from './wavesBackground.js'
+import { createRainBackground } from './rainBackground.js'
 import { accentColor, applyPalette, applyTheme, paletteFromHue } from './settings.js'
 
 const RGB_INTERVAL_MS = 120
@@ -11,6 +16,11 @@ export function createAppearance(initialSettings) {
   const textStrip = createTextStrip()
   const ascii = createAsciiBackground()
   const liquid = createLiquidBackground()
+  const network = createNetworkBackground()
+  const grid = createGridBackground()
+  const stars = createStarsBackground()
+  const waves = createWavesBackground()
+  const rain = createRainBackground()
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   let rgbTimer = null
@@ -22,6 +32,11 @@ export function createAppearance(initialSettings) {
     const palette = paletteFromHue(rgbHue)
     applyPalette(palette, 'rgb')
     ascii.setColor(palette.accent3)
+    network.setColor(palette.accent3)
+    stars.setColor(palette.accent3)
+    grid.setColor(palette.accent3)
+    waves.setColor(palette.accent3)
+    rain.setColor(palette.accent3)
   }
 
   function startRgb() {
@@ -57,6 +72,11 @@ export function createAppearance(initialSettings) {
       stopRgb()
       applyTheme(settings.theme, settings.customColor)
       ascii.setColor(accentColor())
+      network.setColor(accentColor())
+      stars.setColor(accentColor())
+      grid.setColor(accentColor())
+      waves.setColor(accentColor())
+      rain.setColor(accentColor())
     }
 
     const style = settings.backgroundStyle
@@ -67,6 +87,11 @@ export function createAppearance(initialSettings) {
     textStrip.setActive(style === 'aurora' && motion)
     ascii.setActive(style === 'ascii', motion, intensity, accentColor())
     liquid.setActive(style === 'liquid', motion, intensity)
+    network.setActive(style === 'network', motion, intensity, accentColor())
+    grid.setActive(style === 'grid', motion, intensity, accentColor())
+    stars.setActive(style === 'stars', motion, intensity, accentColor())
+    waves.setActive(style === 'waves', motion, intensity, accentColor())
+    rain.setActive(style === 'rain', motion, intensity, accentColor())
   }
 
   apply(initialSettings)

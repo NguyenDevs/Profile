@@ -4,6 +4,11 @@ export const BACKGROUND_STYLES = [
   { value: 'aurora', label: 'Aurora' },
   { value: 'ascii', label: 'ASCII' },
   { value: 'liquid', label: 'Liquid' },
+  { value: 'network', label: 'Network' },
+  { value: 'grid', label: 'Grid' },
+  { value: 'stars', label: 'Stars' },
+  { value: 'waves', label: 'Waves' },
+  { value: 'rain', label: 'Rain' },
   { value: 'minimal', label: 'Minimal' },
 ]
 
