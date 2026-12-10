@@ -10,6 +10,7 @@ export function createNetworkBackground() {
   const glowContext = glowCanvas.getContext('2d')
   const pointer = { x: -9999, y: -9999 }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const linkDistance = 140
 
   let active = false
   let motion = true
@@ -22,9 +23,8 @@ export function createNetworkBackground() {
   let lastTime = 0
   let elapsed = 0
   let nodes = []
-  let edges = []
-  let adjacency = []
-  let route = null
+  let farLink = null
+  let idleTimer = 2
 
   function readPalette() {
     const styles = getComputedStyle(document.documentElement)
@@ -41,79 +41,6 @@ export function createNetworkBackground() {
     glowContext.fillRect(0, 0, 64, 64)
   }
 
-  function addEdge(from, to, seen) {
-    if (from === to) return
-    const key = from < to ? `${from}-${to}` : `${to}-${from}`
-    if (seen.has(key)) return
-    seen.add(key)
-    const edge = { a: from, b: to }
-    const index = edges.length
-    edges.push(edge)
-    adjacency[from].push({ to, edge: index })
-    adjacency[to].push({ to: from, edge: index })
-  }
-
-  function buildGraph() {
-    const count = nodes.length
-    edges = []
-    adjacency = Array.from({ length: count }, () => [])
-    const seen = new Set()
-
-    for (let i = 0; i < count; i += 1) {
-      let bestA = -1
-      let bestB = -1
-      let distanceA = Infinity
-      let distanceB = Infinity
-      for (let j = 0; j < count; j += 1) {
-        if (i === j) continue
-        const distance = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y)
-        if (distance < distanceA) {
-          distanceB = distanceA
-          bestB = bestA
-          distanceA = distance
-          bestA = j
-        } else if (distance < distanceB) {
-          distanceB = distance
-          bestB = j
-        }
-      }
-      if (bestA >= 0) addEdge(i, bestA, seen)
-      if (bestB >= 0) addEdge(i, bestB, seen)
-    }
-
-    if (count > 1) {
-      const inTree = new Array(count).fill(false)
-      const best = new Array(count).fill(Infinity)
-      const parent = new Array(count).fill(0)
-      inTree[0] = true
-      for (let j = 1; j < count; j += 1) {
-        best[j] = Math.hypot(nodes[0].x - nodes[j].x, nodes[0].y - nodes[j].y)
-        parent[j] = 0
-      }
-      for (let step = 1; step < count; step += 1) {
-        let next = -1
-        let smallest = Infinity
-        for (let j = 0; j < count; j += 1) {
-          if (!inTree[j] && best[j] < smallest) {
-            smallest = best[j]
-            next = j
-          }
-        }
-        if (next < 0) break
-        inTree[next] = true
-        addEdge(parent[next], next, seen)
-        for (let j = 0; j < count; j += 1) {
-          if (inTree[j]) continue
-          const distance = Math.hypot(nodes[next].x - nodes[j].x, nodes[next].y - nodes[j].y)
-          if (distance < best[j]) {
-            best[j] = distance
-            parent[j] = next
-          }
-        }
-      }
-    }
-  }
-
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     width = window.innerWidth
@@ -123,96 +50,45 @@ export function createNetworkBackground() {
     canvas.style.width = `${width}px`
     canvas.style.height = `${height}px`
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const count = Math.max(40, Math.min(110, Math.round((width * height) / 26000)))
+    const count = Math.max(50, Math.min(160, Math.round((width * height) / 12000)))
     nodes = Array.from({ length: count }, () => {
       const depth = 0.4 + Math.random() * 0.6
       return {
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.4 * depth,
-        vy: (Math.random() - 0.5) * 0.4 * depth,
+        vx: (Math.random() - 0.5) * 0.45 * depth,
+        vy: (Math.random() - 0.5) * 0.45 * depth,
         depth,
-        size: 0.7 + depth * 1.5,
+        size: 0.7 + depth * 1.6,
         phase: Math.random() * Math.PI * 2,
       }
     })
-    buildGraph()
-    pickRoute()
+    farLink = null
+    idleTimer = 1.6 + Math.random() * 1.8
   }
 
-  function pickRoute() {
-    if (nodes.length < 2) {
-      route = null
-      return
-    }
-    const count = nodes.length
-    const source = Math.floor(Math.random() * count)
-    const distance = new Array(count).fill(-1)
-    const parentNode = new Array(count).fill(-1)
-    const parentEdge = new Array(count).fill(-1)
-    const queue = [source]
-    distance[source] = 0
-    for (let head = 0; head < queue.length; head += 1) {
-      const current = queue[head]
-      for (const link of adjacency[current]) {
-        if (distance[link.to] === -1) {
-          distance[link.to] = distance[current] + 1
-          parentNode[link.to] = current
-          parentEdge[link.to] = link.edge
-          queue.push(link.to)
+  function startFarLink() {
+    if (nodes.length < 2) return
+    let first = nodes[0]
+    let second = nodes[1]
+    let farthest = 0
+    for (let i = 0; i < nodes.length; i += 1) {
+      for (let j = i + 1; j < nodes.length; j += 1) {
+        const distance = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y)
+        if (distance > farthest) {
+          farthest = distance
+          first = nodes[i]
+          second = nodes[j]
         }
       }
     }
-
-    let target = -1
-    let farthest = -1
-    for (let i = 0; i < count; i += 1) {
-      if (i === source || distance[i] < 2) continue
-      const spread = Math.hypot(nodes[i].x - nodes[source].x, nodes[i].y - nodes[source].y)
-      if (spread > farthest) {
-        farthest = spread
-        target = i
-      }
-    }
-    if (target < 0) {
-      let hops = -1
-      for (let i = 0; i < count; i += 1) {
-        if (i !== source && distance[i] > hops) {
-          hops = distance[i]
-          target = i
-        }
-      }
-    }
-    if (target < 0) {
-      route = null
-      return
-    }
-
-    const edgeSeq = []
-    const nodeSeq = [target]
-    let current = target
-    while (current !== source) {
-      const edgeIndex = parentEdge[current]
-      if (edgeIndex < 0) break
-      edgeSeq.push(edgeIndex)
-      current = parentNode[current]
-      nodeSeq.push(current)
-    }
-    if (!edgeSeq.length) {
-      route = null
-      return
-    }
-    edgeSeq.reverse()
-    nodeSeq.reverse()
-    route = {
-      edges: edgeSeq,
-      nodes: nodeSeq,
-      cursor: 0,
-      progress: 0,
+    farLink = {
+      a: first,
+      b: second,
+      packet: 0,
+      speed: 480 + Math.random() * 220,
       state: 'travel',
-      disconnectIndex: 0,
-      timer: 0,
-      cooldown: 0,
+      fade: 1,
     }
   }
 
@@ -244,83 +120,57 @@ export function createNetworkBackground() {
       }
     }
 
-    if (!route) {
-      pickRoute()
+    if (!farLink) {
+      idleTimer -= delta * 0.016
+      if (idleTimer <= 0) startFarLink()
       return
     }
 
-    if (route.state === 'travel') {
-      const edge = edges[route.edges[route.cursor]]
-      if (!edge) {
-        route.state = 'disconnect'
-        return
+    if (farLink.state === 'travel') {
+      const distance = Math.hypot(farLink.a.x - farLink.b.x, farLink.a.y - farLink.b.y) || 1
+      farLink.packet += ((farLink.speed / 60) / distance) * delta
+      if (farLink.packet >= 1) {
+        farLink.packet = 1
+        farLink.state = 'fade'
       }
-      const chord = Math.hypot(nodes[edge.a].x - nodes[edge.b].x, nodes[edge.a].y - nodes[edge.b].y) || 1
-      const speed = 300 + intensity * 200
-      route.progress += ((speed / 60) / chord) * delta
-      if (route.progress >= 1) {
-        route.cursor += 1
-        route.progress = 0
-        if (route.cursor >= route.edges.length) {
-          route.cursor = route.edges.length - 1
-          route.progress = 1
-          route.state = 'disconnect'
-          route.disconnectIndex = 0
-          route.timer = 0
-        }
+    } else {
+      farLink.fade -= delta * 0.028
+      if (farLink.fade <= 0) {
+        farLink = null
+        idleTimer = 1.8 + Math.random() * 3
       }
-    } else if (route.state === 'disconnect') {
-      route.timer += delta * 0.016
-      const interval = 0.16
-      while (route.timer >= interval && route.state === 'disconnect') {
-        route.timer -= interval
-        route.disconnectIndex += 1
-        if (route.disconnectIndex >= route.edges.length) {
-          route.state = 'cooldown'
-          route.cooldown = 0.9
-          break
-        }
-      }
-    } else if (route.state === 'cooldown') {
-      route.cooldown -= delta * 0.016
-      if (route.cooldown <= 0) pickRoute()
     }
   }
 
-  function drawBaseEdges() {
+  function drawLocalLinks() {
     context.strokeStyle = accent
-    context.globalAlpha = 0.08 + intensity * 0.14
     context.lineWidth = 0.7
-    context.beginPath()
-    for (const edge of edges) {
-      const from = nodes[edge.a]
-      const to = nodes[edge.b]
-      context.moveTo(from.x, from.y)
-      context.lineTo(to.x, to.y)
+    for (let i = 0; i < nodes.length; i += 1) {
+      const first = nodes[i]
+      for (let j = i + 1; j < nodes.length; j += 1) {
+        const second = nodes[j]
+        const distance = Math.hypot(first.x - second.x, first.y - second.y)
+        if (distance < linkDistance) {
+          context.globalAlpha = (1 - distance / linkDistance) * (0.05 + intensity * 0.16) * (0.5 + first.depth * 0.5)
+          context.beginPath()
+          context.moveTo(first.x, first.y)
+          context.lineTo(second.x, second.y)
+          context.stroke()
+        }
+      }
     }
-    context.stroke()
     context.lineWidth = 1
   }
 
-  function drawRoute() {
-    if (!route || route.state === 'cooldown') return
-    const start = route.state === 'disconnect' ? route.disconnectIndex : 0
-    if (start >= route.edges.length) return
-    context.beginPath()
-    for (let index = start; index < route.edges.length; index += 1) {
-      const edge = edges[route.edges[index]]
-      if (!edge) continue
-      const from = nodes[edge.a]
-      const to = nodes[edge.b]
-      context.moveTo(from.x, from.y)
-      context.lineTo(to.x, to.y)
-    }
+  function drawFarLink() {
+    if (!farLink) return
+    const alpha = farLink.state === 'fade' ? farLink.fade : 1
     context.strokeStyle = color
-    context.globalAlpha = 0.1 + intensity * 0.12
-    context.lineWidth = 5
-    context.stroke()
-    context.globalAlpha = 0.45 + intensity * 0.35
-    context.lineWidth = 1.4
+    context.globalAlpha = (0.3 + intensity * 0.3) * alpha
+    context.lineWidth = 0.9
+    context.beginPath()
+    context.moveTo(farLink.a.x, farLink.a.y)
+    context.lineTo(farLink.b.x, farLink.b.y)
     context.stroke()
     context.lineWidth = 1
   }
@@ -337,22 +187,20 @@ export function createNetworkBackground() {
   }
 
   function drawPacket() {
-    if (!route || route.state !== 'travel') return
-    const from = nodes[route.nodes[route.cursor]]
-    const to = nodes[route.nodes[route.cursor + 1]]
-    if (!from || !to) return
+    if (!farLink || farLink.state !== 'travel') return
+    const { a, b, packet } = farLink
     for (let trail = 2; trail >= 0; trail -= 1) {
-      const t = Math.min(1, Math.max(0, route.progress - trail * 0.05))
-      const x = from.x + (to.x - from.x) * t
-      const y = from.y + (to.y - from.y) * t
-      const size = trail === 0 ? 26 : 13
+      const t = Math.min(1, Math.max(0, packet - trail * 0.05))
+      const x = a.x + (b.x - a.x) * t
+      const y = a.y + (b.y - a.y) * t
+      const size = trail === 0 ? 24 : 12
       context.globalAlpha = (trail === 0 ? 0.85 : 0.22) * (0.5 + intensity * 0.5)
       context.drawImage(glowCanvas, x - size / 2, y - size / 2, size, size)
       if (trail === 0) {
         context.globalAlpha = 0.95
         context.fillStyle = color
         context.beginPath()
-        context.arc(x, y, 1.9, 0, Math.PI * 2)
+        context.arc(x, y, 1.8, 0, Math.PI * 2)
         context.fill()
       }
     }
@@ -360,8 +208,8 @@ export function createNetworkBackground() {
 
   function draw() {
     context.clearRect(0, 0, width, height)
-    drawBaseEdges()
-    drawRoute()
+    drawLocalLinks()
+    drawFarLink()
     drawNodes()
     drawPacket()
     context.globalAlpha = 1
