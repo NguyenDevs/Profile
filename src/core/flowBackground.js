@@ -28,12 +28,10 @@ export function createFlowBackground() {
     const depth = 0.3 + Math.random() * 0.7
     particle.depth = depth
     particle.speed = 0.6 + depth * 1.6
-    particle.x = Math.random() * width
-    particle.y = Math.random() * height
-    particle.prevX = particle.x
-    particle.prevY = particle.y
-    particle.life = 3 + Math.random() * 6
-    particle.accent = Math.random() < 0.35
+      particle.x = Math.random() * width
+      particle.y = Math.random() * height
+      particle.life = 3 + Math.random() * 6
+      particle.accent = Math.random() < 0.35
   }
 
   function resize() {
@@ -63,8 +61,6 @@ export function createFlowBackground() {
 
   function step(delta) {
     for (const particle of particles) {
-      particle.prevX = particle.x
-      particle.prevY = particle.y
       const angle = fieldAngle(particle.x, particle.y)
       particle.x += Math.cos(angle) * particle.speed * delta
       particle.y += Math.sin(angle) * particle.speed * delta
@@ -95,42 +91,22 @@ export function createFlowBackground() {
 
   function draw() {
     if (!width || !height) return
-    context.globalCompositeOperation = 'destination-out'
-    context.fillStyle = 'rgba(0, 0, 0, 0.055)'
-    context.fillRect(0, 0, width, height)
-    context.globalCompositeOperation = 'lighter'
-    context.lineCap = 'round'
-
-    for (const particle of particles) {
-      context.strokeStyle = particle.accent ? palette.accent : palette.accent3
-      context.globalAlpha = (0.05 + intensity * 0.15) * (0.35 + particle.depth * 0.65)
-      context.lineWidth = 0.6 + particle.depth * 1.4
-      context.beginPath()
-      context.moveTo(particle.prevX, particle.prevY)
-      context.lineTo(particle.x, particle.y)
-      context.stroke()
-    }
-
-    context.globalCompositeOperation = 'source-over'
-    context.globalAlpha = 1
-  }
-
-  function drawStatic() {
-    if (!width || !height) return
     context.clearRect(0, 0, width, height)
     context.globalCompositeOperation = 'lighter'
     context.lineCap = 'round'
+
     for (const particle of particles) {
       const angle = fieldAngle(particle.x, particle.y)
-      const length = 6 + particle.depth * 12
+      const length = 10 + particle.depth * 24
       context.strokeStyle = particle.accent ? palette.accent : palette.accent3
-      context.globalAlpha = (0.12 + intensity * 0.24) * (0.35 + particle.depth * 0.65)
+      context.globalAlpha = (0.09 + intensity * 0.22) * (0.35 + particle.depth * 0.65)
       context.lineWidth = 0.6 + particle.depth * 1.4
       context.beginPath()
       context.moveTo(particle.x - Math.cos(angle) * length, particle.y - Math.sin(angle) * length)
       context.lineTo(particle.x, particle.y)
       context.stroke()
     }
+
     context.globalCompositeOperation = 'source-over'
     context.globalAlpha = 1
   }
@@ -161,7 +137,7 @@ export function createFlowBackground() {
     }
     if (!motion || reducedMotion) {
       cancelLoop()
-      drawStatic()
+      draw()
       return
     }
     if (!frame) {
@@ -209,7 +185,7 @@ export function createFlowBackground() {
     setColor(nextColor) {
       palette.accent3 = nextColor
       readPalette()
-      if (active && (!motion || reducedMotion)) drawStatic()
+      if (active && (!motion || reducedMotion)) draw()
     },
   }
 }
