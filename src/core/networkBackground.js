@@ -23,7 +23,7 @@ export function createNetworkBackground() {
   let lastTime = 0
   let elapsed = 0
   let nodes = []
-  let farLink = null
+  let route = null
   let idleTimer = 2
 
   function readPalette() {
@@ -63,33 +63,87 @@ export function createNetworkBackground() {
         phase: Math.random() * Math.PI * 2,
       }
     })
-    farLink = null
+    route = null
     idleTimer = 1.6 + Math.random() * 1.8
   }
 
-  function startFarLink() {
-    if (nodes.length < 2) return
-    let first = nodes[0]
-    let second = nodes[1]
-    let farthest = 0
-    for (let i = 0; i < nodes.length; i += 1) {
-      for (let j = i + 1; j < nodes.length; j += 1) {
-        const distance = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y)
-        if (distance > farthest) {
-          farthest = distance
-          first = nodes[i]
-          second = nodes[j]
+  function findRoute() {
+    const count = nodes.length
+    if (count < 3) return null
+    for (let attempt = 0; attempt < 16; attempt += 1) {
+      const source = Math.floor(Math.random() * count)
+      const distance = new Array(count).fill(Infinity)
+      const previous = new Array(count).fill(-1)
+      const hops = new Array(count).fill(0)
+      const visited = new Array(count).fill(false)
+      distance[source] = 0
+
+      for (let step = 0; step < count; step += 1) {
+        let current = -1
+        let smallest = Infinity
+        for (let i = 0; i < count; i += 1) {
+          if (!visited[i] && distance[i] < smallest) {
+            smallest = distance[i]
+            current = i
+          }
+        }
+        if (current < 0) break
+        visited[current] = true
+        const currentX = nodes[current].x
+        const currentY = nodes[current].y
+
+        for (let next = 0; next < count; next += 1) {
+          if (visited[next] || next === current) continue
+          const link = Math.hypot(currentX - nodes[next].x, currentY - nodes[next].y)
+          if (link >= linkDistance) continue
+          const candidate = distance[current] + link
+          if (candidate < distance[next]) {
+            distance[next] = candidate
+            previous[next] = current
+            hops[next] = hops[current] + 1
+          }
         }
       }
+
+      let target = -1
+      let farthest = -1
+      for (let i = 0; i < count; i += 1) {
+        if (i === source || !Number.isFinite(distance[i]) || hops[i] < 2) continue
+        const spread = Math.hypot(nodes[i].x - nodes[source].x, nodes[i].y - nodes[source].y)
+        if (spread > farthest) {
+          farthest = spread
+          target = i
+        }
+      }
+      if (target < 0) continue
+
+      const path = [target]
+      let current = target
+      while (current !== source) {
+        current = previous[current]
+        if (current < 0) break
+        path.push(current)
+      }
+      if (path[path.length - 1] !== source || path.length < 3) continue
+      path.reverse()
+      return path
     }
-    farLink = {
-      a: first,
-      b: second,
-      packet: 0,
-      speed: 480 + Math.random() * 220,
+    return null
+  }
+
+  function startRoute() {
+    const path = findRoute()
+    if (!path) {
+      idleTimer = 1.2
+      return
+    }
+    route = {
+      path,
+      cursor: 0,
+      progress: 0,
+      speed: 420 + Math.random() * 220,
       state: 'travel',
       fade: 1,
-      curve: (Math.random() < 0.5 ? 1 : -1) * (0.18 + Math.random() * 0.12),
     }
   }
 
@@ -121,23 +175,34 @@ export function createNetworkBackground() {
       }
     }
 
-    if (!farLink) {
+    if (!route) {
       idleTimer -= delta * 0.016
-      if (idleTimer <= 0) startFarLink()
+      if (idleTimer <= 0) startRoute()
       return
     }
 
-    if (farLink.state === 'travel') {
-      const distance = Math.hypot(farLink.a.x - farLink.b.x, farLink.a.y - farLink.b.y) || 1
-      farLink.packet += ((farLink.speed / 60) / distance) * delta
-      if (farLink.packet >= 1) {
-        farLink.packet = 1
-        farLink.state = 'fade'
+    if (route.state === 'travel') {
+      const from = nodes[route.path[route.cursor]]
+      const to = nodes[route.path[route.cursor + 1]]
+      if (!from || !to) {
+        route.state = 'fade'
+        return
+      }
+      const length = Math.hypot(from.x - to.x, from.y - to.y) || 1
+      route.progress += ((route.speed / 60) / length) * delta
+      if (route.progress >= 1) {
+        route.cursor += 1
+        route.progress = 0
+        if (route.cursor >= route.path.length - 1) {
+          route.cursor = route.path.length - 1
+          route.progress = 1
+          route.state = 'fade'
+        }
       }
     } else {
-      farLink.fade -= delta * 0.028
-      if (farLink.fade <= 0) {
-        farLink = null
+      route.fade -= delta * 0.03
+      if (route.fade <= 0) {
+        route = null
         idleTimer = 1.8 + Math.random() * 3
       }
     }
@@ -163,36 +228,22 @@ export function createNetworkBackground() {
     context.lineWidth = 1
   }
 
-  function farPoint(far, t) {
-    const ax = far.a.x
-    const ay = far.a.y
-    const bx = far.b.x
-    const by = far.b.y
-    const dx = bx - ax
-    const dy = by - ay
-    const length = Math.hypot(dx, dy) || 1
-    const offset = far.curve * length
-    const cx = (ax + bx) / 2 + (-dy / length) * offset
-    const cy = (ay + by) / 2 + (dx / length) * offset
-    const inverse = 1 - t
-    return {
-      x: inverse * inverse * ax + 2 * inverse * t * cx + t * t * bx,
-      y: inverse * inverse * ay + 2 * inverse * t * cy + t * t * by,
-      cx,
-      cy,
-    }
-  }
-
-  function drawFarLink() {
-    if (!farLink) return
-    const alpha = farLink.state === 'fade' ? farLink.fade : 1
-    const control = farPoint(farLink, 0.5)
+  function drawRoute() {
+    if (!route) return
+    const alpha = route.state === 'fade' ? route.fade : 1
     context.strokeStyle = color
-    context.globalAlpha = (0.3 + intensity * 0.3) * alpha
-    context.lineWidth = 0.9
     context.beginPath()
-    context.moveTo(farLink.a.x, farLink.a.y)
-    context.quadraticCurveTo(control.cx, control.cy, farLink.b.x, farLink.b.y)
+    for (let index = 0; index < route.path.length - 1; index += 1) {
+      const from = nodes[route.path[index]]
+      const to = nodes[route.path[index + 1]]
+      context.moveTo(from.x, from.y)
+      context.lineTo(to.x, to.y)
+    }
+    context.globalAlpha = (0.08 + intensity * 0.08) * alpha
+    context.lineWidth = 4.5
+    context.stroke()
+    context.globalAlpha = (0.32 + intensity * 0.3) * alpha
+    context.lineWidth = 1.1
     context.stroke()
     context.lineWidth = 1
   }
@@ -209,18 +260,22 @@ export function createNetworkBackground() {
   }
 
   function drawPacket() {
-    if (!farLink || farLink.state !== 'travel') return
+    if (!route || route.state !== 'travel') return
+    const from = nodes[route.path[route.cursor]]
+    const to = nodes[route.path[route.cursor + 1]]
+    if (!from || !to) return
     for (let trail = 2; trail >= 0; trail -= 1) {
-      const t = Math.min(1, Math.max(0, farLink.packet - trail * 0.05))
-      const position = farPoint(farLink, t)
+      const t = Math.min(1, Math.max(0, route.progress - trail * 0.06))
+      const x = from.x + (to.x - from.x) * t
+      const y = from.y + (to.y - from.y) * t
       const size = trail === 0 ? 24 : 12
       context.globalAlpha = (trail === 0 ? 0.85 : 0.22) * (0.5 + intensity * 0.5)
-      context.drawImage(glowCanvas, position.x - size / 2, position.y - size / 2, size, size)
+      context.drawImage(glowCanvas, x - size / 2, y - size / 2, size, size)
       if (trail === 0) {
         context.globalAlpha = 0.95
         context.fillStyle = color
         context.beginPath()
-        context.arc(position.x, position.y, 1.8, 0, Math.PI * 2)
+        context.arc(x, y, 1.8, 0, Math.PI * 2)
         context.fill()
       }
     }
@@ -229,7 +284,7 @@ export function createNetworkBackground() {
   function draw() {
     context.clearRect(0, 0, width, height)
     drawLocalLinks()
-    drawFarLink()
+    drawRoute()
     drawNodes()
     drawPacket()
     context.globalAlpha = 1
