@@ -1,6 +1,9 @@
 {
   "version": 2,
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/term_of_service", "destination": "/term_of_servce", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
