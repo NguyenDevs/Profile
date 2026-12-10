@@ -1425,9 +1425,11 @@ body.is-mobile .music-toggle {
 
 .bottom-nav.expanded {
   padding: 0 12px 0 0;
-  max-width: 500px;
+  width: 296px;
+  max-width: 296px;
   max-height: 54px;
   gap: 8px;
+  border-color: var(--border-hover);
 }
 
 .nav-toggle {
@@ -1517,6 +1519,11 @@ body.is-mobile .music-toggle {
 }
 
 @media (min-width: 1025px) {
+  .bottom-nav.expanded .nav-items {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
   .nav-item.active { position: relative; }
   .nav-item.active::after {
     content: '';
@@ -1540,6 +1547,7 @@ body.is-mobile .music-toggle {
   }
   
   .bottom-nav.expanded {
+    width: 54px;
     max-width: 54px;
     max-height: 400px;
     padding: 0; 
