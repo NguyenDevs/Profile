@@ -5,7 +5,7 @@ export function createFlowBackground() {
   document.body.appendChild(canvas)
   const context = canvas.getContext('2d')
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const pointer = { x: 0.5, y: 0.5, px: 0.5, py: 0.5, vx: 0, vy: 0 }
+  const pointer = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, ready: false }
   const palette = { accent: '#a78bfa', accent3: '#c4b5fd' }
 
   let active = false
@@ -30,8 +30,7 @@ export function createFlowBackground() {
     particle.speed = 0.9 + depth * 2.6
     particle.x = Math.random() * width
     particle.y = Math.random() * height
-    particle.prevX = particle.x
-    particle.prevY = particle.y
+    particle.trail = [particle.x, particle.y]
     particle.life = 3 + Math.random() * 6
     particle.accent = Math.random() < 0.35
   }
@@ -59,12 +58,14 @@ export function createFlowBackground() {
       Math.cos(y * 0.0026 - elapsed * 0.45) * 1.5 +
       Math.sin((x + y) * 0.0012 + elapsed * 0.3)
     const speed = Math.hypot(pointer.vx, pointer.vy)
-    if (speed > 0.0001) {
-      const centerX = pointer.x * width
-      const centerY = pointer.y * height
+    if (pointer.ready && speed > 0.15) {
+      const centerX = pointer.x
+      const centerY = pointer.y
+      const radius = 520
       const distance = Math.hypot(x - centerX, y - centerY)
-      if (distance < 380) {
-        const influence = (1 - distance / 380) * Math.min(1, speed * 60) * 0.98
+      if (distance < radius) {
+        const falloff = Math.pow(1 - distance / radius, 1.35)
+        const influence = Math.min(1, falloff * Math.min(1, speed / 5) * 1.05)
         const fieldX = Math.cos(angle)
         const fieldY = Math.sin(angle)
         const mouseX = pointer.vx / speed
@@ -76,17 +77,18 @@ export function createFlowBackground() {
   }
 
   function step(delta) {
-    pointer.vx = pointer.vx * 0.7 + (pointer.x - pointer.px) * 0.3
-    pointer.vy = pointer.vy * 0.7 + (pointer.y - pointer.py) * 0.3
+    pointer.vx = pointer.vx * 0.78 + (pointer.x - pointer.px) * 0.22
+    pointer.vy = pointer.vy * 0.78 + (pointer.y - pointer.py) * 0.22
     pointer.px = pointer.x
     pointer.py = pointer.y
 
     for (const particle of particles) {
-      particle.prevX = particle.x
-      particle.prevY = particle.y
       const angle = fieldAngle(particle.x, particle.y)
       particle.x += Math.cos(angle) * particle.speed * delta
       particle.y += Math.sin(angle) * particle.speed * delta
+      particle.trail.push(particle.x, particle.y)
+      const maxTrail = (8 + Math.round(particle.depth * 8)) * 2
+      if (particle.trail.length > maxTrail) particle.trail.splice(0, particle.trail.length - maxTrail)
 
       particle.life -= delta * 0.016
       if (
@@ -103,21 +105,26 @@ export function createFlowBackground() {
 
   function draw() {
     if (!width || !height) return
-    context.globalCompositeOperation = 'destination-out'
-    context.fillStyle = 'rgba(0, 0, 0, 0.13)'
-    context.fillRect(0, 0, width, height)
+    context.clearRect(0, 0, width, height)
     context.globalCompositeOperation = 'lighter'
     context.lineCap = 'round'
 
     for (const particle of particles) {
-      const speedFactor = 0.3 + particle.depth * 0.7
+      const trail = particle.trail
+      const points = trail.length / 2
+      if (points < 2) continue
+      const speedFactor = 0.25 + particle.depth * 0.75
+      const baseAlpha = (0.04 + intensity * 0.16) * speedFactor
       context.strokeStyle = particle.accent ? palette.accent : palette.accent3
-      context.globalAlpha = (0.06 + intensity * 0.22) * speedFactor
       context.lineWidth = 0.5 + particle.depth * 1.2
-      context.beginPath()
-      context.moveTo(particle.prevX, particle.prevY)
-      context.lineTo(particle.x, particle.y)
-      context.stroke()
+      for (let index = 1; index < points; index += 1) {
+        const progress = index / (points - 1)
+        context.globalAlpha = baseAlpha * (0.08 + 0.92 * progress * progress)
+        context.beginPath()
+        context.moveTo(trail[(index - 1) * 2], trail[(index - 1) * 2 + 1])
+        context.lineTo(trail[index * 2], trail[index * 2 + 1])
+        context.stroke()
+      }
     }
 
     context.globalCompositeOperation = 'source-over'
@@ -180,8 +187,13 @@ export function createFlowBackground() {
   }
 
   function onPointer(event) {
-    pointer.x = event.clientX / window.innerWidth
-    pointer.y = event.clientY / window.innerHeight
+    pointer.x = event.clientX
+    pointer.y = event.clientY
+    if (!pointer.ready) {
+      pointer.px = pointer.x
+      pointer.py = pointer.y
+      pointer.ready = true
+    }
   }
 
   function onResize() {
