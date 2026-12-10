@@ -51,9 +51,28 @@ function panelMarkup(settings) {
       </div>
       <input type="range" min="0" max="100" step="5" value="${settings.glassStrength}" data-setting="glassStrength">
     </label>
+    <label class="settings-field">
+      <div class="settings-row">
+        <span>Glass color</span>
+        <output data-glass-color-output>${settings.glassTint}%</output>
+      </div>
+      <input type="range" min="0" max="100" step="5" value="${settings.glassTint}" data-setting="glassTint">
+    </label>
     <div class="settings-field">
       <span>Color theme</span>
-      <div class="theme-swatches">${themeSwatches(settings.theme)}</div>
+      <div class="theme-swatches">
+        ${themeSwatches(settings.theme)}
+        <input type="color" class="theme-color-input${settings.theme === 'custom' ? ' active' : ''}" data-setting="customColor" value="${settings.customColor || '#a78bfa'}" title="Custom color" aria-label="Custom color">
+      </div>
+    </div>
+    <div class="settings-field">
+      <div class="settings-row">
+        <span>RGB mode</span>
+        <label class="settings-switch">
+          <input type="checkbox" data-setting="rgbMode"${settings.rgbMode ? ' checked' : ''}>
+          <span class="settings-switch-track"><span class="settings-switch-thumb"></span></span>
+        </label>
+      </div>
     </div>
   `
 }
@@ -76,6 +95,10 @@ export function initSettingsPanel({ settings, onChange }) {
   const intensityOutput = root.querySelector('[data-intensity-output]')
   const glassInput = root.querySelector('[data-setting="glassStrength"]')
   const glassOutput = root.querySelector('[data-glass-output]')
+  const glassTintInput = root.querySelector('[data-setting="glassTint"]')
+  const glassTintOutput = root.querySelector('[data-glass-color-output]')
+  const customColorInput = root.querySelector('[data-setting="customColor"]')
+  const rgbInput = root.querySelector('[data-setting="rgbMode"]')
   const swatches = Array.from(root.querySelectorAll('.theme-swatch'))
 
   const next = { ...settings }
@@ -136,10 +159,41 @@ export function initSettingsPanel({ settings, onChange }) {
     commit(true)
   })
 
+  glassTintInput.addEventListener('input', () => {
+    next.glassTint = Number(glassTintInput.value)
+    glassTintOutput.textContent = `${glassTintInput.value}%`
+    commit(false)
+  })
+
+  glassTintInput.addEventListener('change', () => {
+    next.glassTint = Number(glassTintInput.value)
+    commit(true)
+  })
+
+  customColorInput.addEventListener('input', () => {
+    next.customColor = customColorInput.value
+    next.theme = 'custom'
+    swatches.forEach((item) => item.classList.remove('active'))
+    customColorInput.classList.add('active')
+    commit(false)
+  })
+
+  customColorInput.addEventListener('change', () => {
+    next.customColor = customColorInput.value
+    next.theme = 'custom'
+    commit(true)
+  })
+
+  rgbInput.addEventListener('change', () => {
+    next.rgbMode = rgbInput.checked
+    commit(true)
+  })
+
   swatches.forEach((swatch) => {
     swatch.addEventListener('click', () => {
       next.theme = swatch.dataset.theme
       swatches.forEach((item) => item.classList.toggle('active', item === swatch))
+      customColorInput.classList.remove('active')
       commit(true)
     })
   })

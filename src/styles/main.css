@@ -306,7 +306,7 @@ body {
     overflow: hidden;
     flex: 1;
     box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-    transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     contain: layout style;
   }
 
