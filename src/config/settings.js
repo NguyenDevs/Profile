@@ -7,7 +7,20 @@ export const BACKGROUND_STYLES = [
   { value: 'minimal', label: 'Minimal' },
 ]
 
-export const THEME_ORDER = ['violet', 'cyan', 'emerald', 'rose', 'amber', 'mono']
+export const THEME_ORDER = [
+  'violet',
+  'cyan',
+  'emerald',
+  'lime',
+  'amber',
+  'sunset',
+  'rose',
+  'sakura',
+  'grape',
+  'ocean',
+  'steel',
+  'mono',
+]
 
 export const THEMES = {
   violet: {
@@ -34,13 +47,13 @@ export const THEMES = {
     borderHover: 'rgba(110, 231, 183, 0.55)',
     colors: ['40,160,120', '30,130,100', '20,100,80', '45,180,130', '15,80,70', '40,200,140'],
   },
-  rose: {
-    label: 'Rose',
-    accent: '#fda4af',
-    accent2: '#e11d48',
-    accent3: '#fecdd3',
-    borderHover: 'rgba(253, 164, 175, 0.55)',
-    colors: ['190,70,110', '160,50,90', '130,35,70', '200,80,120', '120,30,60', '210,90,130'],
+  lime: {
+    label: 'Lime',
+    accent: '#a3e635',
+    accent2: '#4d7c0f',
+    accent3: '#d9f99d',
+    borderHover: 'rgba(163, 230, 53, 0.55)',
+    colors: ['90,160,40', '70,130,30', '50,100,20', '110,180,50', '40,80,15', '120,200,60'],
   },
   amber: {
     label: 'Amber',
@@ -49,6 +62,54 @@ export const THEMES = {
     accent3: '#fde68a',
     borderHover: 'rgba(252, 211, 77, 0.55)',
     colors: ['200,140,50', '170,110,40', '140,90,30', '210,160,60', '120,80,25', '220,170,70'],
+  },
+  sunset: {
+    label: 'Sunset',
+    accent: '#fb923c',
+    accent2: '#ea580c',
+    accent3: '#fed7aa',
+    borderHover: 'rgba(251, 146, 60, 0.55)',
+    colors: ['200,110,50', '180,80,40', '150,60,30', '220,130,60', '130,45,20', '230,150,80'],
+  },
+  rose: {
+    label: 'Rose',
+    accent: '#fda4af',
+    accent2: '#e11d48',
+    accent3: '#fecdd3',
+    borderHover: 'rgba(253, 164, 175, 0.55)',
+    colors: ['190,70,110', '160,50,90', '130,35,70', '200,80,120', '120,30,60', '210,90,130'],
+  },
+  sakura: {
+    label: 'Sakura',
+    accent: '#f9a8d4',
+    accent2: '#be185d',
+    accent3: '#fbcfe8',
+    borderHover: 'rgba(249, 168, 212, 0.55)',
+    colors: ['200,120,160', '170,90,130', '140,70,110', '210,140,175', '120,55,95', '220,155,185'],
+  },
+  grape: {
+    label: 'Grape',
+    accent: '#c084fc',
+    accent2: '#6d28d9',
+    accent3: '#ddd6fe',
+    borderHover: 'rgba(192, 132, 252, 0.55)',
+    colors: ['140,90,200', '110,60,170', '80,40,140', '160,110,220', '70,35,120', '170,120,230'],
+  },
+  ocean: {
+    label: 'Ocean',
+    accent: '#38bdf8',
+    accent2: '#0369a1',
+    accent3: '#bae6fd',
+    borderHover: 'rgba(56, 189, 248, 0.55)',
+    colors: ['30,120,180', '20,90,150', '15,70,120', '35,150,200', '10,60,100', '40,160,210'],
+  },
+  steel: {
+    label: 'Steel',
+    accent: '#94a3b8',
+    accent2: '#475569',
+    accent3: '#cbd5e1',
+    borderHover: 'rgba(148, 163, 184, 0.55)',
+    colors: ['120,130,150', '100,110,130', '80,90,110', '140,150,170', '70,80,100', '150,160,180'],
   },
   mono: {
     label: 'Mono',
