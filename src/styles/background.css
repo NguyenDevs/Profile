@@ -453,16 +453,72 @@ body.content-hidden .projects-container {
   display: none !important;
 }
 
-body.content-hidden .music-player {
-  display: block !important;
-}
-
-body.content-hidden .music-player .mini-player-ui {
-  display: none !important;
-}
-
 body.content-hidden .settings-ui {
   display: grid !important;
+}
+
+.nav-settings {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.nav-settings svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+}
+
+.settings-modal {
+  z-index: 10060;
+}
+
+.settings-modal .modal-content {
+  max-width: 380px;
+  max-height: min(82vh, 640px);
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-modal .modal-header-info svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.settings-modal .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  padding: 16px 20px 20px;
+}
+
+.settings-modal .settings-panel-inner {
+  width: 100%;
+  padding: 0;
+  opacity: 1;
+}
+
+.settings-modal .settings-dropdown-menu {
+  max-height: min(300px, 45vh);
+}
+
+@media (min-width: 1025px) {
+  .nav-settings {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  .sidebar-section,
+  .main-content {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
