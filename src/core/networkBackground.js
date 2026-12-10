@@ -46,8 +46,7 @@ export function createNetworkBackground() {
     const key = from < to ? `${from}-${to}` : `${to}-${from}`
     if (seen.has(key)) return
     seen.add(key)
-    const curve = (((from * 31 + to * 17) % 2 === 0) ? 1 : -1) * (0.06 + ((from * 13 + to * 7) % 10) / 100)
-    const edge = { a: from, b: to, curve }
+    const edge = { a: from, b: to }
     const index = edges.length
     edges.push(edge)
     adjacency[from].push({ to, edge: index })
@@ -139,34 +138,6 @@ export function createNetworkBackground() {
     })
     buildGraph()
     pickRoute()
-  }
-
-  function controlPoint(edge) {
-    const ax = nodes[edge.a].x
-    const ay = nodes[edge.a].y
-    const bx = nodes[edge.b].x
-    const by = nodes[edge.b].y
-    const dx = bx - ax
-    const dy = by - ay
-    const length = Math.hypot(dx, dy) || 1
-    const offset = edge.curve * length
-    return {
-      ax,
-      ay,
-      bx,
-      by,
-      cx: (ax + bx) / 2 + (-dy / length) * offset,
-      cy: (ay + by) / 2 + (dx / length) * offset,
-      length,
-    }
-  }
-
-  function pointAt(curve, t) {
-    const inverse = 1 - t
-    return {
-      x: inverse * inverse * curve.ax + 2 * inverse * t * curve.cx + t * t * curve.bx,
-      y: inverse * inverse * curve.ay + 2 * inverse * t * curve.cy + t * t * curve.by,
-    }
   }
 
   function pickRoute() {
@@ -322,9 +293,10 @@ export function createNetworkBackground() {
     context.lineWidth = 0.7
     context.beginPath()
     for (const edge of edges) {
-      const curve = controlPoint(edge)
-      context.moveTo(curve.ax, curve.ay)
-      context.quadraticCurveTo(curve.cx, curve.cy, curve.bx, curve.by)
+      const from = nodes[edge.a]
+      const to = nodes[edge.b]
+      context.moveTo(from.x, from.y)
+      context.lineTo(to.x, to.y)
     }
     context.stroke()
     context.lineWidth = 1
@@ -338,9 +310,10 @@ export function createNetworkBackground() {
     for (let index = start; index < route.edges.length; index += 1) {
       const edge = edges[route.edges[index]]
       if (!edge) continue
-      const curve = controlPoint(edge)
-      context.moveTo(curve.ax, curve.ay)
-      context.quadraticCurveTo(curve.cx, curve.cy, curve.bx, curve.by)
+      const from = nodes[edge.a]
+      const to = nodes[edge.b]
+      context.moveTo(from.x, from.y)
+      context.lineTo(to.x, to.y)
     }
     context.strokeStyle = color
     context.globalAlpha = 0.1 + intensity * 0.12
@@ -365,24 +338,21 @@ export function createNetworkBackground() {
 
   function drawPacket() {
     if (!route || route.state !== 'travel') return
-    const edge = edges[route.edges[route.cursor]]
-    if (!edge) return
-    const fromNode = route.nodes[route.cursor]
-    const reverse = edge.a !== fromNode
-    const curve = controlPoint(edge)
-    const base = reverse ? 1 - route.progress : route.progress
-    const direction = reverse ? -1 : 1
+    const from = nodes[route.nodes[route.cursor]]
+    const to = nodes[route.nodes[route.cursor + 1]]
+    if (!from || !to) return
     for (let trail = 2; trail >= 0; trail -= 1) {
-      const t = Math.min(1, Math.max(0, base - direction * trail * 0.05))
-      const position = pointAt(curve, t)
+      const t = Math.min(1, Math.max(0, route.progress - trail * 0.05))
+      const x = from.x + (to.x - from.x) * t
+      const y = from.y + (to.y - from.y) * t
       const size = trail === 0 ? 26 : 13
       context.globalAlpha = (trail === 0 ? 0.85 : 0.22) * (0.5 + intensity * 0.5)
-      context.drawImage(glowCanvas, position.x - size / 2, position.y - size / 2, size, size)
+      context.drawImage(glowCanvas, x - size / 2, y - size / 2, size, size)
       if (trail === 0) {
         context.globalAlpha = 0.95
         context.fillStyle = color
         context.beginPath()
-        context.arc(position.x, position.y, 1.9, 0, Math.PI * 2)
+        context.arc(x, y, 1.9, 0, Math.PI * 2)
         context.fill()
       }
     }
