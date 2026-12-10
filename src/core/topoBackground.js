@@ -7,14 +7,6 @@ export function createTopoBackground() {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const pointer = { x: 0.5, y: 0.5 }
   const palette = { accent: '#a78bfa', accent3: '#c4b5fd' }
-  const hills = [
-    { x: 0.28, y: 0.36, scale: 0.36, rings: 10, phase: 0, rotation: 0.25, key: 'accent3' },
-    { x: 0.72, y: 0.3, scale: 0.28, rings: 8, phase: 1.7, rotation: -0.4, key: 'accent' },
-    { x: 0.58, y: 0.74, scale: 0.42, rings: 11, phase: 3.2, rotation: 0.55, key: 'accent3' },
-    { x: 0.16, y: 0.8, scale: 0.22, rings: 7, phase: 4.6, rotation: -0.2, key: 'accent' },
-    { x: 0.86, y: 0.68, scale: 0.24, rings: 7, phase: 5.4, rotation: 0.3, key: 'accent3' },
-  ]
-  const segments = 96
 
   let active = false
   let motion = true
@@ -24,6 +16,7 @@ export function createTopoBackground() {
   let frame = 0
   let lastTime = 0
   let elapsed = 0
+  let field = new Float32Array(0)
 
   function readPalette() {
     const styles = getComputedStyle(document.documentElement)
@@ -42,54 +35,154 @@ export function createTopoBackground() {
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
   }
 
-  function drawHill(hill, index) {
-    const base = Math.min(width, height) * hill.scale
-    const parallax = 0.035
-    const centerX = width * (hill.x + (pointer.x - 0.5) * parallax)
-    const centerY = height * (hill.y + (pointer.y - 0.5) * parallax)
-    const color = hill.key === 'accent' ? palette.accent : palette.accent3
-    const cosRotation = Math.cos(hill.rotation + Math.sin(elapsed * 0.08 + hill.phase) * 0.1)
-    const sinRotation = Math.sin(hill.rotation + Math.sin(elapsed * 0.08 + hill.phase) * 0.1)
-
-    const glow = context.createRadialGradient(centerX, centerY, 0, centerX, centerY, base)
-    glow.addColorStop(0, color)
-    glow.addColorStop(1, 'transparent')
-    context.globalAlpha = 0.025 + intensity * 0.04
-    context.fillStyle = glow
-    context.fillRect(centerX - base, centerY - base, base * 2, base * 2)
-
-    context.strokeStyle = color
-    const spacing = base / hill.rings
-    for (let ring = 0; ring < hill.rings; ring += 1) {
-      const radius = spacing * (ring + 1) * (1 + Math.sin(elapsed * 0.25 + hill.phase + ring * 0.4) * 0.02)
-      const isIndex = ring % 3 === 0
-      context.globalAlpha = (isIndex ? 0.26 : 0.12) * (0.4 + intensity * 0.85) * (1 - (ring / hill.rings) * 0.35)
-      context.lineWidth = isIndex ? 1.15 : 0.7
-      context.beginPath()
-      for (let step = 0; step <= segments; step += 1) {
-        const angle = (step / segments) * Math.PI * 2
-        const wobble =
-          1 +
-          Math.sin(angle * 3 + elapsed * 0.45 + ring * 0.35 + hill.phase) * 0.09 +
-          Math.sin(angle * 5 - elapsed * 0.32 + ring * 0.2 + index) * 0.05
-        const radiusX = Math.cos(angle) * radius * wobble * 1.08
-        const radiusY = Math.sin(angle) * radius * wobble * 0.92
-        const x = centerX + radiusX * cosRotation - radiusY * sinRotation
-        const y = centerY + radiusX * sinRotation + radiusY * cosRotation
-        if (step === 0) context.moveTo(x, y)
-        else context.lineTo(x, y)
-      }
-      context.closePath()
-      context.stroke()
-    }
+  function heightAt(x, y, time, pointerX, pointerY) {
+    const nx = x * 0.0027
+    const ny = y * 0.0032
+    const warp = Math.sin(ny * 1.7 + time * 0.13) * 0.75 + Math.cos(nx * 1.35 - time * 0.1) * 0.55
+    let value =
+      Math.sin(nx * 1.65 + warp + time * 0.17) +
+      Math.cos(ny * 2.25 - nx * 0.72 - time * 0.12) * 0.62 +
+      Math.sin((nx + ny) * 3.2 + time * 0.24) * 0.38 +
+      Math.cos((nx - ny) * 4.8 - time * 0.19) * 0.22
+    const dx = x - pointerX
+    const dy = y - pointerY
+    value += Math.exp(-(dx * dx + dy * dy) / 36000) * 0.75
+    return value
   }
 
   function draw() {
     if (!width || !height) return
     context.clearRect(0, 0, width, height)
-    hills.forEach((hill, index) => drawHill(hill, index))
-    context.globalAlpha = 1
+    const cell = Math.max(11, Math.round(Math.min(width, height) / 75))
+    const columns = Math.ceil(width / cell) + 1
+    const rows = Math.ceil(height / cell) + 1
+    const size = columns * rows
+    if (field.length !== size) field = new Float32Array(size)
 
+    const pointerX = pointer.x * width
+    const pointerY = pointer.y * height
+    const time = elapsed
+    let minValue = Infinity
+    let maxValue = -Infinity
+
+    for (let row = 0; row < rows; row += 1) {
+      const y = row * cell
+      const offset = row * columns
+      for (let column = 0; column < columns; column += 1) {
+        const value = heightAt(column * cell, y, time, pointerX, pointerY)
+        field[offset + column] = value
+        if (value < minValue) minValue = value
+        if (value > maxValue) maxValue = value
+      }
+    }
+
+    const levelCount = 13
+    const span = maxValue - minValue || 1
+    const levels = []
+    for (let index = 1; index <= levelCount; index += 1) {
+      levels.push(minValue + span * (index / (levelCount + 1)))
+    }
+    const paths = levels.map(() => new Path2D())
+
+    for (let row = 0; row < rows - 1; row += 1) {
+      const y0 = row * cell
+      const y1 = y0 + cell
+      const rowOffset = row * columns
+      for (let column = 0; column < columns - 1; column += 1) {
+        const x0 = column * cell
+        const x1 = x0 + cell
+        const index = rowOffset + column
+        const v0 = field[index]
+        const v1 = field[index + 1]
+        const v2 = field[index + columns + 1]
+        const v3 = field[index + columns]
+        const low = Math.min(v0, v1, v2, v3)
+        const high = Math.max(v0, v1, v2, v3)
+
+        for (let levelIndex = 0; levelIndex < levels.length; levelIndex += 1) {
+          const level = levels[levelIndex]
+          if (level <= low) continue
+          if (level >= high) break
+          const caseIndex = (v0 > level ? 1 : 0) | (v1 > level ? 2 : 0) | (v2 > level ? 4 : 0) | (v3 > level ? 8 : 0)
+          if (caseIndex === 0 || caseIndex === 15) continue
+
+          const topDen = v1 - v0
+          const rightDen = v2 - v1
+          const bottomDen = v2 - v3
+          const leftDen = v3 - v0
+          const topX = x0 + (Math.abs(topDen) < 1e-6 ? 0.5 : (level - v0) / topDen) * cell
+          const rightY = y0 + (Math.abs(rightDen) < 1e-6 ? 0.5 : (level - v1) / rightDen) * cell
+          const bottomX = x0 + (Math.abs(bottomDen) < 1e-6 ? 0.5 : (level - v3) / bottomDen) * cell
+          const leftY = y0 + (Math.abs(leftDen) < 1e-6 ? 0.5 : (level - v0) / leftDen) * cell
+          const path = paths[levelIndex]
+
+          switch (caseIndex) {
+            case 1:
+            case 14:
+              path.moveTo(x0, leftY)
+              path.lineTo(topX, y0)
+              break
+            case 2:
+            case 13:
+              path.moveTo(topX, y0)
+              path.lineTo(x1, rightY)
+              break
+            case 3:
+            case 12:
+              path.moveTo(x0, leftY)
+              path.lineTo(x1, rightY)
+              break
+            case 4:
+            case 11:
+              path.moveTo(x1, rightY)
+              path.lineTo(bottomX, y1)
+              break
+            case 6:
+            case 9:
+              path.moveTo(topX, y0)
+              path.lineTo(bottomX, y1)
+              break
+            case 7:
+            case 8:
+              path.moveTo(x0, leftY)
+              path.lineTo(bottomX, y1)
+              break
+            case 5:
+              path.moveTo(x0, leftY)
+              path.lineTo(topX, y0)
+              path.moveTo(x1, rightY)
+              path.lineTo(bottomX, y1)
+              break
+            case 10:
+              path.moveTo(topX, y0)
+              path.lineTo(x1, rightY)
+              path.moveTo(bottomX, y1)
+              path.lineTo(x0, leftY)
+              break
+            default:
+              break
+          }
+        }
+      }
+    }
+
+    const tint = context.createLinearGradient(0, 0, width, height)
+    tint.addColorStop(0, palette.accent3)
+    tint.addColorStop(0.5, palette.accent)
+    tint.addColorStop(1, 'transparent')
+    context.globalAlpha = 0.02 + intensity * 0.03
+    context.fillStyle = tint
+    context.fillRect(0, 0, width, height)
+
+    for (let levelIndex = 0; levelIndex < paths.length; levelIndex += 1) {
+      const isIndex = levelIndex % 3 === 0
+      context.strokeStyle = isIndex ? palette.accent3 : palette.accent
+      context.globalAlpha = (isIndex ? 0.3 : 0.14) * (0.4 + intensity * 0.9)
+      context.lineWidth = isIndex ? 1.15 : 0.7
+      context.stroke(paths[levelIndex])
+    }
+
+    context.globalAlpha = 1
     const vignette = context.createRadialGradient(width / 2, height * 0.48, Math.min(width, height) * 0.3, width / 2, height * 0.48, Math.max(width, height) * 0.82)
     vignette.addColorStop(0, 'transparent')
     vignette.addColorStop(1, 'rgba(4, 4, 8, 0.55)')
@@ -104,9 +197,10 @@ export function createTopoBackground() {
     }
     frame = requestAnimationFrame(tick)
     if (document.hidden) return
-    if (now - lastTime < 33) return
+    if (now - lastTime < 40) return
+    const delta = Math.min((now - lastTime) / 16.667, 3)
     lastTime = now
-    elapsed += 0.033
+    elapsed += delta * 0.016
     draw()
   }
 
