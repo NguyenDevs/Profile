@@ -27,11 +27,13 @@ export function createFlowBackground() {
   function spawn(particle) {
     const depth = 0.3 + Math.random() * 0.7
     particle.depth = depth
-    particle.speed = 0.6 + depth * 1.6
-      particle.x = Math.random() * width
-      particle.y = Math.random() * height
-      particle.life = 3 + Math.random() * 6
-      particle.accent = Math.random() < 0.35
+    particle.speed = 0.9 + depth * 2.6
+    particle.x = Math.random() * width
+    particle.y = Math.random() * height
+    particle.prevX = particle.x
+    particle.prevY = particle.y
+    particle.life = 3 + Math.random() * 6
+    particle.accent = Math.random() < 0.35
   }
 
   function resize() {
@@ -43,7 +45,7 @@ export function createFlowBackground() {
     canvas.style.width = `${width}px`
     canvas.style.height = `${height}px`
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const count = Math.max(110, Math.min(280, Math.round((width * height) / 6500)))
+    const count = Math.max(120, Math.min(300, Math.round((width * height) / 5000)))
     particles = Array.from({ length: count }, () => {
       const particle = {}
       spawn(particle)
@@ -61,6 +63,8 @@ export function createFlowBackground() {
 
   function step(delta) {
     for (const particle of particles) {
+      particle.prevX = particle.x
+      particle.prevY = particle.y
       const angle = fieldAngle(particle.x, particle.y)
       particle.x += Math.cos(angle) * particle.speed * delta
       particle.y += Math.sin(angle) * particle.speed * delta
@@ -91,23 +95,43 @@ export function createFlowBackground() {
 
   function draw() {
     if (!width || !height) return
-    context.clearRect(0, 0, width, height)
+    context.globalCompositeOperation = 'destination-out'
+    context.fillStyle = 'rgba(0, 0, 0, 0.09)'
+    context.fillRect(0, 0, width, height)
     context.globalCompositeOperation = 'lighter'
+    context.lineCap = 'round'
 
     for (const particle of particles) {
-      const radius = 0.8 + particle.depth * 1.8
-      const strength = 0.4 + particle.depth * 0.6
-      context.fillStyle = particle.accent ? palette.accent : palette.accent3
-      context.globalAlpha = (0.08 + intensity * 0.26) * strength
+      const speedFactor = 0.3 + particle.depth * 0.7
+      context.strokeStyle = particle.accent ? palette.accent : palette.accent3
+      context.globalAlpha = (0.06 + intensity * 0.22) * speedFactor
+      context.lineWidth = 0.5 + particle.depth * 1.2
       context.beginPath()
-      context.arc(particle.x, particle.y, radius * 3.1, 0, Math.PI * 2)
-      context.fill()
-      context.globalAlpha = (0.2 + intensity * 0.55) * strength
-      context.beginPath()
-      context.arc(particle.x, particle.y, radius, 0, Math.PI * 2)
-      context.fill()
+      context.moveTo(particle.prevX, particle.prevY)
+      context.lineTo(particle.x, particle.y)
+      context.stroke()
     }
 
+    context.globalCompositeOperation = 'source-over'
+    context.globalAlpha = 1
+  }
+
+  function drawStatic() {
+    if (!width || !height) return
+    context.clearRect(0, 0, width, height)
+    context.globalCompositeOperation = 'lighter'
+    context.lineCap = 'round'
+    for (const particle of particles) {
+      const angle = fieldAngle(particle.x, particle.y)
+      const length = 8 + particle.depth * 18
+      context.strokeStyle = particle.accent ? palette.accent : palette.accent3
+      context.globalAlpha = (0.1 + intensity * 0.22) * (0.3 + particle.depth * 0.7)
+      context.lineWidth = 0.5 + particle.depth * 1.2
+      context.beginPath()
+      context.moveTo(particle.x - Math.cos(angle) * length, particle.y - Math.sin(angle) * length)
+      context.lineTo(particle.x, particle.y)
+      context.stroke()
+    }
     context.globalCompositeOperation = 'source-over'
     context.globalAlpha = 1
   }
@@ -138,7 +162,7 @@ export function createFlowBackground() {
     }
     if (!motion || reducedMotion) {
       cancelLoop()
-      draw()
+      drawStatic()
       return
     }
     if (!frame) {
@@ -186,7 +210,7 @@ export function createFlowBackground() {
     setColor(nextColor) {
       palette.accent3 = nextColor
       readPalette()
-      if (active && (!motion || reducedMotion)) draw()
+      if (active && (!motion || reducedMotion)) drawStatic()
     },
   }
 }
