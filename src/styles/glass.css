@@ -20,6 +20,10 @@ body {
   background: #06060a;
 }
 
+html {
+  overflow-x: hidden;
+}
+
 body::after {
   content: '';
   position: fixed;
@@ -99,11 +103,54 @@ body.loaded .projects-container {
 
 @media (min-width: 1025px) {
   .sidebar-wrapper {
-    justify-content: space-between;
+    overflow: hidden;
   }
 
-  .sidebar-section {
-    flex: none;
+  .sidebar-wrapper .sidebar-section {
+    flex: 1 1 auto;
+    min-height: 0;
+    transition: none;
+  }
+
+  .sidebar-wrapper .player-container {
+    flex: 0 0 auto;
+    min-height: 0;
+    transition: none;
+  }
+
+  body.playlist-is-expanded .sidebar-wrapper .sidebar-section {
+    flex: 0 0 auto;
+  }
+
+  body.playlist-is-expanded .sidebar-section .username,
+  body.playlist-is-expanded .sidebar-section .handle,
+  body.playlist-is-expanded .sidebar-section .bio-text,
+  body.playlist-is-expanded .sidebar-section .socials {
+    display: none;
+  }
+
+  body.playlist-is-expanded .sidebar-wrapper .player-container {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+  }
+
+  body.playlist-is-expanded .sidebar-wrapper .player-container > .player-info,
+  body.playlist-is-expanded .sidebar-wrapper .player-container > .player-progress,
+  body.playlist-is-expanded .sidebar-wrapper .player-container > .player-controls {
+    flex: 0 0 auto;
+  }
+
+  body.playlist-is-expanded .sidebar-wrapper .player-playlist.expanded {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    max-height: none;
+  }
+
+  body.playlist-is-expanded .sidebar-wrapper .playlist-inner {
+    flex: 1 1 auto;
+    max-height: none;
   }
 }
 
@@ -236,6 +283,25 @@ body.loaded .projects-container {
 @media (max-width: 480px) {
   .cover {
     height: 170px;
+  }
+}
+
+@media (max-width: 768px) {
+  .gradient-bg .gradients-container {
+    opacity: 0.35;
+  }
+
+  .link-card,
+  .tiktok-card,
+  .project-card {
+    background: rgba(16, 15, 22, 0.92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  body::after {
+    opacity: 0.012;
   }
 }
 
