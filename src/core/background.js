@@ -24,7 +24,6 @@ export function initDynamicBackground() {
   move();
 }
 
-/* ── Background Text Strip ── */
 const STRIP_FONTS = ['Kablammo', 'Bungee', 'Rubik Glitch', 'Jersey 10 Charted', 'Griffy', 'Rubik Maze'];
 
 function pickFont() {
