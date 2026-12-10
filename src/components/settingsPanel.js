@@ -44,6 +44,13 @@ function panelMarkup(settings) {
       </div>
       <input type="range" min="0" max="100" step="5" value="${settings.backgroundIntensity}" data-setting="backgroundIntensity">
     </label>
+    <label class="settings-field">
+      <div class="settings-row">
+        <span>Glass</span>
+        <output data-glass-output>${settings.glassStrength}%</output>
+      </div>
+      <input type="range" min="0" max="100" step="5" value="${settings.glassStrength}" data-setting="glassStrength">
+    </label>
     <div class="settings-field">
       <span>Color theme</span>
       <div class="theme-swatches">${themeSwatches(settings.theme)}</div>
@@ -67,6 +74,8 @@ export function initSettingsPanel({ settings, onChange }) {
   const motionInput = root.querySelector('[data-setting="backgroundMotion"]')
   const intensityInput = root.querySelector('[data-setting="backgroundIntensity"]')
   const intensityOutput = root.querySelector('[data-intensity-output]')
+  const glassInput = root.querySelector('[data-setting="glassStrength"]')
+  const glassOutput = root.querySelector('[data-glass-output]')
   const swatches = Array.from(root.querySelectorAll('.theme-swatch'))
 
   const next = { ...settings }
@@ -113,6 +122,17 @@ export function initSettingsPanel({ settings, onChange }) {
 
   intensityInput.addEventListener('change', () => {
     next.backgroundIntensity = Number(intensityInput.value)
+    commit(true)
+  })
+
+  glassInput.addEventListener('input', () => {
+    next.glassStrength = Number(glassInput.value)
+    glassOutput.textContent = `${glassInput.value}%`
+    commit(false)
+  })
+
+  glassInput.addEventListener('change', () => {
+    next.glassStrength = Number(glassInput.value)
     commit(true)
   })
 

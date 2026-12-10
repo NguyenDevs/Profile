@@ -146,7 +146,12 @@ body.tab-hidden .liquid-blob {
 }
 
 .settings-toggle:hover {
-  transform: translateY(-2px) rotate(18deg);
+  border-color: var(--border-hover);
+  color: var(--accent3);
+}
+
+.settings-ui.is-open .settings-toggle {
+  transform: rotate(90deg);
   border-color: var(--border-hover);
   color: var(--accent3);
 }
@@ -247,6 +252,12 @@ body.tab-hidden .liquid-blob {
   font-size: 0.85rem;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
+  color-scheme: dark;
+}
+
+.settings-field select option {
+  background: #121018;
+  color: var(--text);
 }
 
 .settings-field output {
