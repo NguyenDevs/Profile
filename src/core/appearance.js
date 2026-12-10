@@ -18,6 +18,11 @@ export function createAppearance(initialSettings) {
     const style = settings.backgroundStyle
     const motion = settings.backgroundMotion
     const intensity = settings.backgroundIntensity / 100
+    const glass = settings.glassStrength / 100
+    const root = document.documentElement.style
+    root.setProperty('--glass-strength', String(glass))
+    root.setProperty('--glass-blur', `${4 + glass * 22}px`)
+    root.setProperty('--glass-alpha', String(0.55 - glass * 0.22))
 
     cursor.setActive(style === 'aurora')
     textStrip.setActive(style === 'aurora' && motion)

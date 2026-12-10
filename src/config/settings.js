@@ -65,4 +65,5 @@ export const DEFAULT_SETTINGS = {
   backgroundStyle: 'aurora',
   backgroundMotion: true,
   backgroundIntensity: 60,
+  glassStrength: 60,
 }

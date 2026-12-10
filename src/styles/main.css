@@ -584,8 +584,6 @@ body {
   flex-direction: column;
   gap: 8px;
   padding: 0 24px;
-  content-visibility: auto;
-  contain-intrinsic-size: 400px;
 }
 .link-card {
   display: flex;
