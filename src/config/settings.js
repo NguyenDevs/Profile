@@ -3,12 +3,13 @@ export const SETTINGS_COOKIE = 'nd_appearance'
 export const BACKGROUND_STYLES = [
   { value: 'aurora', label: 'Aurora' },
   { value: 'ascii', label: 'ASCII' },
-  { value: 'liquid', label: 'Liquid' },
+  { value: 'flow', label: 'Flow' },
   { value: 'network', label: 'Network' },
   { value: 'grid', label: 'Grid' },
   { value: 'stars', label: 'Stars' },
   { value: 'waves', label: 'Waves' },
   { value: 'rain', label: 'Rain' },
+  { value: 'topo', label: 'Topography' },
   { value: 'minimal', label: 'Minimal' },
 ]
 
@@ -135,4 +136,5 @@ export const DEFAULT_SETTINGS = {
   backgroundIntensity: 60,
   glassStrength: 60,
   glassTint: 8,
+  hideContent: false,
 }
