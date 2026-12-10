@@ -1508,8 +1508,9 @@ body.is-mobile .music-toggle {
   gap: 8px;
 }
 
-.nav-item:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.nav-item:hover { color: var(--accent3); background: transparent; }
 .nav-item.active { color: #b289ef; background: transparent; }
+.nav-item.active:hover { color: var(--accent3); background: transparent; }
 
 .nav-item.active .nav-icon {
   filter: drop-shadow(0 0 8px rgba(178, 137, 239, 0.8));

@@ -161,10 +161,10 @@ body.tab-hidden .liquid-blob {
   left: 14px;
   z-index: 10050;
   display: grid;
-  grid-template-rows: 44px 0fr;
+  grid-template-rows: 52px 0fr;
   grid-template-columns: minmax(0, 1fr);
-  width: 46px;
-  border-radius: 23px;
+  width: 54px;
+  border-radius: 27px;
   overflow: hidden;
   background: rgba(15, 15, 20, 0.45);
   border: 1px solid var(--border);
@@ -185,7 +185,7 @@ body.tab-hidden .liquid-blob {
 
 .settings-ui.is-open {
   width: 296px;
-  grid-template-rows: 44px 1fr;
+  grid-template-rows: 52px 1fr;
 }
 
 .settings-bar {
@@ -193,13 +193,13 @@ body.tab-hidden .liquid-blob {
   display: flex;
   align-items: center;
   width: 100%;
-  height: 44px;
+  height: 52px;
   padding-right: 10px;
 }
 
 .settings-toggle {
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
