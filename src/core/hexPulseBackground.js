@@ -53,17 +53,17 @@ const HEX_POINTS = buildHexPoints(RADIUS - 2)
 
 function updateValues(state, frame, dt) {
   const time = frame.time
-  const ease = dt >= 1 ? 1 : 1 - Math.exp(-dt * 3.2)
+  const ease = dt >= 1 ? 1 : 1 - Math.exp(-dt * 2.4)
   const pulses = state.clickPulses
 
   for (const hex of state.hexes) {
-    const wave = Math.sin(hex.phase + time * 0.35)
+    const wave = Math.sin(hex.phase + time * 0.2)
     const positive = wave > 0 ? wave : 0
     const square = positive * positive
     const fourth = square * square
     const eighth = fourth * fourth
     const sixteenth = eighth * eighth
-    let target = sixteenth * eighth * 0.8
+    let target = sixteenth * sixteenth * 0.8
 
     for (const click of pulses) {
       const age = time - click.start
@@ -82,6 +82,33 @@ function updateValues(state, frame, dt) {
   for (let index = pulses.length - 1; index >= 0; index -= 1) {
     if (time - pulses[index].start > CLICK_DURATION) pulses.splice(index, 1)
   }
+}
+
+function buildBaseGrid(state, frame) {
+  const { width, height, dpr } = frame
+  if (!width || !height || !state.palette.length) return
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(width * dpr)
+  canvas.height = Math.round(height * dpr)
+  const context = canvas.getContext('2d')
+  context.setTransform(dpr, 0, 0, dpr, 0, 0)
+  context.lineWidth = 1
+  context.lineJoin = 'round'
+  context.strokeStyle = state.palette[0].stroke
+  const path = new Path2D()
+  const points = HEX_POINTS
+
+  for (const hex of state.hexes) {
+    const first = points[0]
+    path.moveTo(hex.x + first[0], hex.y + first[1])
+    for (let corner = 1; corner < points.length; corner += 1) {
+      path.lineTo(hex.x + points[corner][0], hex.y + points[corner][1])
+    }
+    path.closePath()
+  }
+
+  context.stroke(path)
+  state.baseCanvas = canvas
 }
 
 function buildGrid(state, frame) {
@@ -105,6 +132,7 @@ function buildGrid(state, frame) {
 
   state.hexes = hexes
   updateValues(state, frame, 1)
+  buildBaseGrid(state, frame)
 }
 
 export function createHexPulseBackground() {
@@ -115,6 +143,7 @@ export function createHexPulseBackground() {
       return {
         hexes: [],
         palette: [],
+        baseCanvas: null,
         clickPulses: [],
         onPointerDown: null,
       }
@@ -122,6 +151,7 @@ export function createHexPulseBackground() {
 
     onColor(state, frame) {
       state.palette = buildPalette(frame.palette)
+      if (frame.width) buildBaseGrid(state, frame)
     },
 
     resize(state, frame) {
@@ -156,9 +186,17 @@ export function createHexPulseBackground() {
       const paths = new Array(LEVELS)
       const lastLevel = LEVELS - 1
       const points = HEX_POINTS
+      const alpha = 0.45 + intensity * 0.9
+
+      if (state.baseCanvas) {
+        ctx.globalAlpha = alpha
+        ctx.drawImage(state.baseCanvas, 0, 0, width, height)
+        ctx.globalAlpha = 1
+      }
 
       for (const hex of state.hexes) {
         const level = Math.min(lastLevel, Math.max(0, Math.round(hex.value * lastLevel)))
+        if (level === 0) continue
         let path = paths[level]
         if (!path) {
           path = new Path2D()
@@ -174,16 +212,14 @@ export function createHexPulseBackground() {
 
       ctx.lineWidth = 1
       ctx.lineJoin = 'round'
-      ctx.globalAlpha = 0.45 + intensity * 0.9
+      ctx.globalAlpha = alpha
 
-      for (let level = 0; level <= lastLevel; level += 1) {
+      for (let level = 1; level <= lastLevel; level += 1) {
         const path = paths[level]
         if (!path) continue
         const color = state.palette[level]
-        if (level > 0) {
-          ctx.fillStyle = color.fill
-          ctx.fill(path)
-        }
+        ctx.fillStyle = color.fill
+        ctx.fill(path)
         ctx.strokeStyle = color.stroke
         ctx.stroke(path)
       }
