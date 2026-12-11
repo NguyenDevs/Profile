@@ -126,13 +126,15 @@ export function createGridBackground() {
         ctx.beginPath()
         ctx.arc(vanishX, sunY, Math.max(1, sunRadius - 1.2), 0, Math.PI * 2)
         ctx.clip()
+        ctx.beginPath()
+        ctx.rect(vanishX - sunRadius, sunY, sunRadius * 2, sunRadius)
+        ctx.clip()
         ctx.fillStyle = 'rgba(5, 5, 10, 0.92)'
         const spacing = sunRadius * 0.16
         const offset = (frame.time * Math.max(4, sunRadius * 0.07)) % spacing
-        const sunTop = sunY - sunRadius
-        for (let y = sunTop - spacing + offset; y < sunY + sunRadius; y += spacing) {
-          const progress = Math.min(1, Math.max(0, (y - sunTop) / (sunRadius * 2)))
-          const stripeHeight = 1 + progress * sunRadius * 0.07
+        for (let y = sunY - spacing + offset; y < sunY + sunRadius; y += spacing) {
+          const progress = Math.min(1, Math.max(0, (y - sunY) / sunRadius))
+          const stripeHeight = 1 + progress * sunRadius * 0.08
           ctx.fillRect(vanishX - sunRadius, y, sunRadius * 2, stripeHeight)
         }
         ctx.restore()
