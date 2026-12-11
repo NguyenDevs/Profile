@@ -33,10 +33,7 @@ function buildPalette(palette) {
     const amount = lower ? value / 0.55 : (value - 0.55) / 0.45
     const color = mixColor(from, to, amount)
     const hex = `#${[color.r, color.g, color.b].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
-    return {
-      fill: rgba(hex, (value * 0.42).toFixed(3)),
-      stroke: rgba(hex, (0.1 + value * 0.48).toFixed(3)),
-    }
+    return rgba(hex, (0.06 + value * 0.72).toFixed(3))
   })
 }
 
@@ -94,7 +91,7 @@ function buildBaseGrid(state, frame) {
   context.setTransform(dpr, 0, 0, dpr, 0, 0)
   context.lineWidth = 1
   context.lineJoin = 'round'
-  context.strokeStyle = state.palette[0].stroke
+  context.strokeStyle = state.palette[0]
   const path = new Path2D()
   const points = HEX_POINTS
 
@@ -217,10 +214,8 @@ export function createHexPulseBackground() {
       for (let level = 1; level <= lastLevel; level += 1) {
         const path = paths[level]
         if (!path) continue
-        const color = state.palette[level]
-        ctx.fillStyle = color.fill
-        ctx.fill(path)
-        ctx.strokeStyle = color.stroke
+        ctx.strokeStyle = state.palette[level]
+        ctx.lineWidth = 1 + (level / lastLevel) * 0.8
         ctx.stroke(path)
       }
 
