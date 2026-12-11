@@ -1,4 +1,5 @@
 import { MOBILE_BREAKPOINT } from '../config/site.js'
+import { pointer, updatePointer } from './pointer.js'
 
 const STRIP_FONTS = ['Kablammo', 'Bungee', 'Rubik Glitch', 'Jersey 10 Charted', 'Griffy', 'Rubik Maze']
 
@@ -41,40 +42,76 @@ function runSingle(element, path, duration, font) {
 
 export function createAuroraCursor() {
   const bubble = document.querySelector('.interactive')
+  const container = document.querySelector('.gradients-container')
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let running = false
   let frame = 0
-  let curX = 0
-  let curY = 0
-  let targetX = 0
-  let targetY = 0
+  let lastTime = 0
+  let offsetX = 0
+  let offsetY = 0
 
-  function move() {
-    if (!running) return
-    curX += (targetX - curX) / 20
-    curY += (targetY - curY) / 20
-    if (bubble) bubble.style.transform = `translate(${Math.round(curX)}px, ${Math.round(curY)}px)`
+  function move(now) {
+    if (!running) {
+      frame = 0
+      return
+    }
+    if (document.hidden) {
+      frame = 0
+      return
+    }
+    const dt = Math.min((now - lastTime) / 1000, 0.05)
+    lastTime = now
+    updatePointer(dt)
+
+    const targetX = pointer.enabled ? -pointer.nx * 12 : 0
+    const targetY = pointer.enabled ? -pointer.ny * 9 : 0
+    const ease = 1 - Math.exp(-dt * 5)
+    offsetX += (targetX - offsetX) * ease
+    offsetY += (targetY - offsetY) * ease
+    if (container) {
+      container.style.transform = `translate3d(${offsetX.toFixed(2)}px, ${offsetY.toFixed(2)}px, 0)`
+    }
+    if (bubble) {
+      bubble.style.transform = `translate(${Math.round(pointer.x)}px, ${Math.round(pointer.y)}px)`
+      bubble.style.opacity = (pointer.presence * 0.7).toFixed(3)
+    }
     frame = requestAnimationFrame(move)
   }
 
-  function onPointer(event) {
-    targetX = event.clientX
-    targetY = event.clientY
+  function onVisibility() {
+    if (!running) return
+    if (document.hidden) {
+      cancelAnimationFrame(frame)
+      frame = 0
+    } else if (!frame) {
+      lastTime = performance.now()
+      frame = requestAnimationFrame(move)
+    }
   }
 
   function start() {
-    if (running || !bubble) return
+    if (running) return
+    if (reducedMotion.matches) {
+      if (bubble) bubble.style.opacity = '0'
+      if (container) container.style.transform = 'translate3d(0, 0, 0)'
+      return
+    }
     running = true
-    window.addEventListener('mousemove', onPointer)
+    lastTime = performance.now()
+    document.addEventListener('visibilitychange', onVisibility)
     frame = requestAnimationFrame(move)
   }
 
   function stop() {
     running = false
     cancelAnimationFrame(frame)
-    window.removeEventListener('mousemove', onPointer)
+    frame = 0
+    document.removeEventListener('visibilitychange', onVisibility)
+    if (bubble) bubble.style.opacity = '0'
+    if (container) container.style.transform = 'translate3d(0, 0, 0)'
   }
 
-  return { setActive: (active) => (active ? start() : stop()) }
+  return { setActive: (active, motion) => (active && motion ? start() : stop()) }
 }
 
 export function createTextStrip() {
@@ -108,14 +145,25 @@ export function createTextStrip() {
     schedule(runStrip, longest + cooldown)
   }
 
+  function onVisibility() {
+    for (const element of [mainElement, shadowElement]) {
+      const animation = element?._anim
+      if (!animation) continue
+      if (document.hidden) animation.pause()
+      else animation.play()
+    }
+  }
+
   function start() {
     if (active || !mainElement || window.innerWidth <= MOBILE_BREAKPOINT) return
     active = true
+    document.addEventListener('visibilitychange', onVisibility)
     startTimer = schedule(runStrip, Math.random() * 10000)
   }
 
   function stop() {
     active = false
+    document.removeEventListener('visibilitychange', onVisibility)
     clearTimeout(startTimer)
     pendingTimers.forEach((id) => clearTimeout(id))
     pendingTimers.clear()

@@ -10,6 +10,8 @@ export const BACKGROUND_STYLES = [
   { value: 'waves', label: 'Waves' },
   { value: 'rain', label: 'Rain' },
   { value: 'topo', label: 'Topography' },
+  { value: 'hexpulse', label: 'Hex Pulse' },
+  { value: 'dotmatrix', label: 'Dot Matrix' },
   { value: 'minimal', label: 'Minimal' },
 ]
 
