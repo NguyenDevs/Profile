@@ -5,7 +5,7 @@ const RADIUS = 22
 const STEP_X = RADIUS * Math.sqrt(3)
 const STEP_Y = RADIUS * 1.5
 const LEVELS = 32
-const CLICK_DURATION = 1.6
+const CLICK_DURATION = 2.4
 
 function rgba(hex, alpha) {
   const { r, g, b } = hexToRgb(hex)
@@ -60,7 +60,8 @@ function updateValues(state, frame, dt) {
     const fourth = square * square
     const eighth = fourth * fourth
     const sixteenth = eighth * eighth
-    let target = sixteenth * sixteenth * 0.8
+    const thirtySecond = sixteenth * sixteenth
+    let target = thirtySecond * sixteenth * 0.55
 
     for (const click of pulses) {
       const age = time - click.start
@@ -68,9 +69,13 @@ function updateValues(state, frame, dt) {
       const dx = hex.x - click.x
       const dy = hex.y - click.y
       const distance = Math.sqrt(dx * dx + dy * dy)
-      const radius = age * 420
-      const edge = 1 - Math.abs(distance - radius) / 26
-      if (edge > 0) target += edge * edge * (1 - age / CLICK_DURATION) * 1.6
+      const radius = age * 380
+      const edge = 1 - Math.abs(distance - radius) / 30
+      if (edge <= 0) continue
+      const progress = age / CLICK_DURATION
+      const remaining = 1 - progress
+      const fade = remaining * remaining * (3 - 2 * remaining)
+      target += edge * edge * fade * 1.4
     }
 
     hex.value += (Math.min(1, target) - hex.value) * ease
