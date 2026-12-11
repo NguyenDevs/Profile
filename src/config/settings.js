@@ -3,13 +3,15 @@ export const SETTINGS_COOKIE = 'nd_appearance'
 export const BACKGROUND_STYLES = [
   { value: 'aurora', label: 'Aurora' },
   { value: 'ascii', label: 'ASCII' },
-  { value: 'flow', label: 'Flow' },
+  { value: 'dotmatrix', label: 'Dot Matrix' },
   { value: 'network', label: 'Network' },
   { value: 'grid', label: 'Grid' },
   { value: 'stars', label: 'Stars' },
   { value: 'waves', label: 'Waves' },
   { value: 'rain', label: 'Rain' },
   { value: 'topo', label: 'Topography' },
+  { value: 'hexpulse', label: 'Hex Pulse' },
+  { value: 'flow', label: 'Flow' },
   { value: 'minimal', label: 'Minimal' },
 ]
 

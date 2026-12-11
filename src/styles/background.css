@@ -6,6 +6,8 @@ body[data-bg="stars"] .gradient-bg,
 body[data-bg="waves"] .gradient-bg,
 body[data-bg="rain"] .gradient-bg,
 body[data-bg="topo"] .gradient-bg,
+body[data-bg="hexpulse"] .gradient-bg,
+body[data-bg="dotmatrix"] .gradient-bg,
 body[data-bg="minimal"] .gradient-bg {
   display: none;
 }
@@ -18,6 +20,8 @@ body[data-bg="stars"] .bg-text-strip,
 body[data-bg="waves"] .bg-text-strip,
 body[data-bg="rain"] .bg-text-strip,
 body[data-bg="topo"] .bg-text-strip,
+body[data-bg="hexpulse"] .bg-text-strip,
+body[data-bg="dotmatrix"] .bg-text-strip,
 body[data-bg="minimal"] .bg-text-strip {
   display: none;
 }
@@ -43,12 +47,35 @@ body.bg-static .gradient-bg .interactive {
   display: block;
 }
 
+.ascii-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: none;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 3px,
+      rgba(0, 0, 0, 0.055) 3px,
+      rgba(0, 0, 0, 0.055) 4px
+    ),
+    radial-gradient(ellipse at 50% 48%, rgba(4, 4, 8, 0) 25%, rgba(4, 4, 8, 0.58) 80%);
+}
+
+body[data-bg="ascii"] .ascii-overlay {
+  display: block;
+}
+
 .network-bg,
 .flow-bg,
 .stars-bg,
 .waves-bg,
 .rain-bg,
-.topo-bg {
+.topo-bg,
+.hexpulse-bg,
+.dotmatrix-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -61,7 +88,9 @@ body.bg-static .gradient-bg .interactive {
 .stars-bg.is-active,
 .waves-bg.is-active,
 .rain-bg.is-active,
-.topo-bg.is-active {
+.topo-bg.is-active,
+.hexpulse-bg.is-active,
+.dotmatrix-bg.is-active {
   display: block;
 }
 

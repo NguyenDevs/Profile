@@ -1,197 +1,220 @@
+import { createBackgroundScene } from './backgroundRuntime.js'
+import { pointer } from './pointer.js'
+
+const LAYERS = [
+  {
+    base: 0.5,
+    amplitude: 14,
+    frequency: [0.0054, 0.0121, 0.0027, 0.0193],
+    speed: [0.29, 0.55, 0.18, 0.83],
+    phase: [0.4, 2.1, 4.7, 1.3],
+    key: 'accent2',
+    fill: 0.16,
+    stroke: 0.08,
+    depth: 0.18,
+  },
+  {
+    base: 0.61,
+    amplitude: 24,
+    frequency: [0.0049, 0.0103, 0.0031, 0.0171],
+    speed: [0.37, 0.63, 0.22, 0.91],
+    phase: [2.6, 0.9, 3.8, 5.2],
+    key: 'accent2',
+    fill: 0.19,
+    stroke: 0.11,
+    depth: 0.34,
+  },
+  {
+    base: 0.79,
+    amplitude: 40,
+    frequency: [0.0043, 0.0089, 0.0037, 0.0153],
+    speed: [0.45, 0.74, 0.27, 1.02],
+    phase: [1.1, 4.2, 2.4, 0.3],
+    key: 'accent',
+    fill: 0.23,
+    stroke: 0.13,
+    depth: 0.58,
+  },
+  {
+    base: 0.94,
+    amplitude: 60,
+    frequency: [0.0038, 0.0077, 0.0043, 0.0137],
+    speed: [0.55, 0.86, 0.33, 1.14],
+    phase: [3.4, 1.6, 5.5, 2.8],
+    key: 'accent',
+    fill: 0.25,
+    stroke: 0.15,
+    depth: 0.65,
+  },
+  {
+    base: 0.94,
+    amplitude: 62,
+    frequency: [0.0033, 0.0067, 0.0049, 0.0121],
+    speed: [0.67, 1.01, 0.39, 1.27],
+    phase: [0.8, 3.1, 1.9, 4.4],
+    key: 'accent3',
+    fill: 0.27,
+    stroke: 0.16,
+    depth: 0.82,
+  },
+  {
+    base: 0.95,
+    amplitude: 64,
+    frequency: [0.0029, 0.0059, 0.0055, 0.0107],
+    speed: [0.8, 1.19, 0.45, 1.41],
+    phase: [4.9, 2.3, 0.6, 3.7],
+    key: 'accent3',
+    fill: 0.3,
+    stroke: 0.18,
+    depth: 1,
+  },
+]
+
+function rgba(hex, alpha) {
+  const value = parseInt(hex.replace('#', ''), 16)
+  const r = (value >> 16) & 255
+  const g = (value >> 8) & 255
+  const b = value & 255
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
+function crest(layer, x, time, amplitude, baseY) {
+  const modulation = 0.86 + Math.sin(time * 0.17 + layer.phase[0]) * 0.14
+  const wave =
+    Math.sin(x * layer.frequency[0] + time * layer.speed[0] + layer.phase[0]) * 0.58 +
+    Math.sin(x * layer.frequency[1] - time * layer.speed[1] + layer.phase[1]) * 0.27 +
+    Math.sin(x * layer.frequency[2] + time * layer.speed[2] + layer.phase[2]) * 0.15 +
+    Math.sin(x * layer.frequency[3] + time * layer.speed[3] + layer.phase[3]) * 0.07
+  return baseY + wave * amplitude * modulation
+}
+
 export function createWavesBackground() {
-  const canvas = document.createElement('canvas')
-  canvas.className = 'waves-bg'
-  canvas.setAttribute('aria-hidden', 'true')
-  document.body.appendChild(canvas)
-  const context = canvas.getContext('2d')
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const pointer = { x: 0.5 }
-  const palette = { accent: '#a78bfa', accent2: '#7c3aed', accent3: '#c4b5fd' }
+  return createBackgroundScene({
+    className: 'waves-bg',
 
-  let active = false
-  let motion = true
-  let intensity = 0.6
-  let width = 0
-  let height = 0
-  let frame = 0
-  let lastTime = 0
-  let elapsed = 0
-
-  const layers = [
-    { base: 0.58, amplitude: 24, frequency: 0.008, speed: 0.55, strength: 0.34, key: 'accent2' },
-    { base: 0.68, amplitude: 34, frequency: 0.011, speed: 0.85, strength: 0.26, key: 'accent' },
-    { base: 0.8, amplitude: 44, frequency: 0.006, speed: 0.42, strength: 0.2, key: 'accent3' },
-    { base: 0.92, amplitude: 56, frequency: 0.014, speed: 1.15, strength: 0.14, key: 'accent' },
-  ]
-
-  const motes = Array.from({ length: 16 }, () => ({
-    x: Math.random(),
-    y: 0.35 + Math.random() * 0.4,
-    phase: Math.random() * Math.PI * 2,
-    size: 0.8 + Math.random() * 1.6,
-  }))
-
-  function readPalette() {
-    const styles = getComputedStyle(document.documentElement)
-    palette.accent = styles.getPropertyValue('--accent').trim() || palette.accent3
-    palette.accent2 = styles.getPropertyValue('--accent2').trim() || palette.accent
-    palette.accent3 = styles.getPropertyValue('--accent3').trim() || palette.accent
-  }
-
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    width = window.innerWidth
-    height = window.innerHeight
-    canvas.width = Math.floor(width * dpr)
-    canvas.height = Math.floor(height * dpr)
-    canvas.style.width = `${width}px`
-    canvas.style.height = `${height}px`
-    context.setTransform(dpr, 0, 0, dpr, 0, 0)
-  }
-
-  function waveY(layer, x, phase, amplitude) {
-    return (
-      height * layer.base +
-      Math.sin(x * layer.frequency + phase) * amplitude +
-      Math.sin(x * layer.frequency * 2.3 + phase * 0.7) * amplitude * 0.3
-    )
-  }
-
-  function draw() {
-    if (!width || !height) return
-    context.clearRect(0, 0, width, height)
-    const tilt = 0.75 + pointer.x * 0.5
-
-    const sky = context.createRadialGradient(width * 0.5, height * 0.18, 0, width * 0.5, height * 0.18, Math.max(width, height) * 0.6)
-    sky.addColorStop(0, palette.accent3)
-    sky.addColorStop(1, 'transparent')
-    context.globalAlpha = 0.05 + intensity * 0.07
-    context.fillStyle = sky
-    context.fillRect(0, 0, width, height)
-    context.globalAlpha = 1
-
-    layers.forEach((layer, index) => {
-      const color = palette[layer.key] || palette.accent3
-      const amplitude = layer.amplitude * tilt * (0.35 + intensity * 0.95)
-      const phase = elapsed * layer.speed + index * 1.7
-      context.beginPath()
-      context.moveTo(0, height)
-      for (let x = 0; x <= width; x += 8) {
-        context.lineTo(x, waveY(layer, x, phase, amplitude))
-      }
-      context.lineTo(width, height)
-      context.closePath()
-
-      const fill = context.createLinearGradient(0, height * layer.base - amplitude, 0, height)
-      fill.addColorStop(0, color)
-      fill.addColorStop(0.5, color)
-      fill.addColorStop(1, 'transparent')
-      context.fillStyle = fill
-      context.globalAlpha = layer.strength * (0.3 + intensity * 0.7) * 0.62
-      context.fill()
-
-      context.strokeStyle = color
-      context.globalAlpha = Math.min(0.6, layer.strength * (0.5 + intensity * 0.9))
-      context.lineWidth = index > 1 ? 1.3 : 1
-      if (index === 2) {
-        context.shadowColor = color
-        context.shadowBlur = 14
-      }
-      context.beginPath()
-      for (let x = 0; x <= width; x += 8) {
-        const y = waveY(layer, x, phase, amplitude)
-        if (x === 0) context.moveTo(x, y)
-        else context.lineTo(x, y)
-      }
-      context.stroke()
-      context.shadowBlur = 0
-    })
-
-    context.fillStyle = palette.accent3
-    for (const mote of motes) {
-      const x = ((mote.x + Math.sin(elapsed * 0.05 + mote.phase) * 0.04) % 1) * width
-      const y = (mote.y + Math.cos(elapsed * 0.04 + mote.phase) * 0.03) * height
-      context.globalAlpha = (0.12 + intensity * 0.35) * (0.4 + 0.6 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.4 + mote.phase), 2))
-      context.beginPath()
-      context.arc(x, y, mote.size, 0, Math.PI * 2)
-      context.fill()
-    }
-
-    context.globalAlpha = 1
-  }
-
-  function tick(now) {
-    if (!active) {
-      frame = 0
-      return
-    }
-    frame = requestAnimationFrame(tick)
-    if (document.hidden) return
-    const delta = Math.min((now - lastTime) / 16.667, 2)
-    lastTime = now
-    elapsed += delta * 0.016
-    draw()
-  }
-
-  function cancelLoop() {
-    if (frame) cancelAnimationFrame(frame)
-    frame = 0
-  }
-
-  function syncLoop() {
-    if (!active) {
-      cancelLoop()
-      return
-    }
-    if (!motion || reducedMotion) {
-      cancelLoop()
-      draw()
-      return
-    }
-    if (!frame) {
-      lastTime = performance.now()
-      frame = requestAnimationFrame(tick)
-    }
-  }
-
-  function onPointer(event) {
-    pointer.x = event.clientX / window.innerWidth
-  }
-
-  function onResize() {
-    if (!active) return
-    resize()
-    syncLoop()
-  }
-
-  function onVisibility() {
-    if (active && !document.hidden) syncLoop()
-  }
-
-  window.addEventListener('mousemove', onPointer)
-  window.addEventListener('resize', onResize)
-  document.addEventListener('visibilitychange', onVisibility)
-
-  return {
-    setActive(isActive, isMotion, nextIntensity, nextColor) {
-      active = isActive
-      motion = isMotion
-      intensity = nextIntensity
-      if (nextColor) palette.accent3 = nextColor
-      readPalette()
-      canvas.classList.toggle('is-active', active)
-      if (active) {
-        resize()
-        syncLoop()
-      } else {
-        cancelLoop()
-        context.clearRect(0, 0, width, height)
-      }
+    create() {
+      return { gradients: [], sky: null, vignette: null, offCanvas: null, offCtx: null }
     },
-    setColor(nextColor) {
-      palette.accent3 = nextColor
-      readPalette()
-      if (active && (!motion || reducedMotion)) draw()
+
+    onColor(state, frame) {
+      if (frame.width) buildGradients(state, frame)
     },
-  }
+
+    resize(state, frame) {
+      buildGradients(state, frame)
+    },
+
+    render(state, frame) {
+      const { width, height } = frame
+      const intensity = frame.intensity
+      const time = frame.time
+      const ctx = state.offCtx
+      if (!ctx) return
+      ctx.clearRect(0, 0, width, height)
+
+      if (state.sky) {
+        ctx.globalAlpha = 0.05 + intensity * 0.08
+        ctx.fillStyle = state.sky
+        ctx.fillRect(0, 0, width, height)
+        ctx.globalAlpha = 1
+      }
+
+      const parallaxX = pointer.enabled ? -pointer.nx * 34 : 0
+      const parallaxY = pointer.enabled ? -pointer.ny * 18 : 0
+      const step = Math.max(11, Math.round(width / 110))
+
+      for (let index = 0; index < LAYERS.length; index += 1) {
+        const layer = LAYERS[index]
+        const color = frame.palette[layer.key] || frame.palette.accent3
+        const amplitude = layer.amplitude * (0.55 + intensity * 1.1)
+        const baseY = height * layer.base + parallaxY * layer.depth
+        const offsetX = parallaxX * layer.depth
+        const path = new Path2D()
+
+        for (let x = -60; x <= width + 60; x += step) {
+          const y = crest(layer, x - offsetX, time, amplitude, baseY)
+          if (x === -60) path.moveTo(x, y)
+          else path.lineTo(x, y)
+        }
+
+        ctx.strokeStyle = color
+        ctx.lineJoin = 'round'
+        if (index === LAYERS.length - 1) {
+          ctx.globalAlpha = layer.stroke * (0.4 + intensity * 0.8)
+          ctx.lineWidth = 2.6 + layer.depth * 4
+          ctx.stroke(path)
+        }
+
+        ctx.globalAlpha = layer.stroke * (0.9 + intensity * 1.5)
+        ctx.lineWidth = 0.8 + layer.depth * 1.3
+        ctx.stroke(path)
+
+        const bandBottom = height * ((LAYERS[index + 1]?.base ?? 1) + 0.16)
+        path.lineTo(width + 60, bandBottom)
+        path.lineTo(-60, bandBottom)
+        path.closePath()
+
+        const gradient = state.gradients[index]
+        if (gradient) {
+          ctx.globalAlpha = layer.fill * (0.8 + intensity * 1.5)
+          ctx.fillStyle = gradient
+          ctx.fill(path)
+        }
+      }
+
+      ctx.globalAlpha = 1
+      if (state.vignette) {
+        ctx.fillStyle = state.vignette
+        ctx.fillRect(0, 0, width, height)
+      }
+
+      const output = frame.ctx
+      output.clearRect(0, 0, width, height)
+      output.drawImage(state.offCanvas, 0, 0, width, height)
+    },
+  })
+}
+
+function buildGradients(state, frame) {
+  const { width, height, palette } = frame
+  if (!width || !height) return
+  const scale = 0.7
+  const offCanvas = document.createElement('canvas')
+  offCanvas.width = Math.max(1, Math.round(width * scale))
+  offCanvas.height = Math.max(1, Math.round(height * scale))
+  const ctx = offCanvas.getContext('2d')
+  ctx.setTransform(scale, 0, 0, scale, 0, 0)
+  state.offCanvas = offCanvas
+  state.offCtx = ctx
+
+  state.gradients = LAYERS.map((layer, index) => {
+    const color = palette[layer.key] || palette.accent3
+    const top = height * layer.base - layer.amplitude * 1.4
+    const bottom = height * ((LAYERS[index + 1]?.base ?? 1) + 0.16)
+    const gradient = ctx.createLinearGradient(0, top, 0, bottom)
+    gradient.addColorStop(0, rgba(color, 0.55))
+    gradient.addColorStop(0.28, rgba(color, 0.3))
+    gradient.addColorStop(0.68, rgba(color, 0.12))
+    gradient.addColorStop(1, rgba(color, 0))
+    return gradient
+  })
+
+  const sky = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.16,
+    0,
+    width * 0.5,
+    height * 0.16,
+    Math.max(width, height) * 0.62,
+  )
+  sky.addColorStop(0, rgba(palette.accent3, 0.9))
+  sky.addColorStop(0.45, rgba(palette.accent, 0.35))
+  sky.addColorStop(1, rgba(palette.accent2, 0))
+  state.sky = sky
+
+  const vignette = ctx.createLinearGradient(0, 0, 0, height)
+  vignette.addColorStop(0, 'rgba(4, 4, 9, 0.28)')
+  vignette.addColorStop(0.35, 'rgba(4, 4, 9, 0)')
+  vignette.addColorStop(1, 'rgba(4, 4, 9, 0.34)')
+  state.vignette = vignette
 }
