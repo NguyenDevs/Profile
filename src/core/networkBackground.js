@@ -5,10 +5,40 @@ import { pointer, pointerRepel } from './pointer.js'
 const LINK_DISTANCE = 140
 const LINK_SQUARE = LINK_DISTANCE * LINK_DISTANCE
 const TRAIL_LENGTH = 24
+const MAX_ROUTES = 4
 
 function flareEnvelope(progress) {
   if (progress < 0.16) return progress / 0.16
   return Math.pow(1 - (progress - 0.16) / 0.84, 1.5)
+}
+
+function createRoute() {
+  return {
+    active: false,
+    path: null,
+    cursor: 0,
+    progress: 0,
+    speed: 0,
+    state: 'idle',
+    fade: 1,
+    trailX: new Float32Array(TRAIL_LENGTH),
+    trailY: new Float32Array(TRAIL_LENGTH),
+    trailHead: 0,
+    trailCount: 0,
+    packet: { x: 0, y: 0, valid: false },
+  }
+}
+
+function resetRoute(route) {
+  route.active = false
+  route.path = null
+  route.cursor = 0
+  route.progress = 0
+  route.state = 'idle'
+  route.fade = 1
+  route.trailHead = 0
+  route.trailCount = 0
+  route.packet.valid = false
 }
 
 export function createNetworkBackground() {
@@ -19,13 +49,8 @@ export function createNetworkBackground() {
       return {
         sparkles: createSparkleSet(),
         nodes: [],
-        route: null,
+        routes: Array.from({ length: MAX_ROUTES }, createRoute),
         idleTimer: 2,
-        trailX: new Float32Array(TRAIL_LENGTH),
-        trailY: new Float32Array(TRAIL_LENGTH),
-        trailHead: 0,
-        trailCount: 0,
-        packet: { x: 0, y: 0, valid: false },
         scratch: { x: 0, y: 0 },
       }
     },
@@ -37,9 +62,7 @@ export function createNetworkBackground() {
     resize(state, frame, info) {
       if (!info.first && !info.widthChanged) return
       seedNodes(state, frame)
-      state.route = null
-      state.trailCount = 0
-      state.trailHead = 0
+      for (const route of state.routes) resetRoute(route)
       state.idleTimer = 1.4 + Math.random() * 1.8
     },
 
@@ -97,31 +120,31 @@ export function createNetworkBackground() {
         }
       }
 
-      if (!state.route) {
-        state.idleTimer -= dt
-        if (state.idleTimer <= 0) startRoute(state)
-      } else if (state.route.state === 'travel') {
-        advanceRoute(state, frame.dt)
-      } else {
-        state.route.fade -= dt * 1.8
-        if (state.route.fade <= 0) {
-          state.route = null
-          state.trailCount = 0
-          state.trailHead = 0
-          state.idleTimer = 1.6 + Math.random() * 3
+      for (const route of state.routes) {
+        if (!route.active) continue
+        if (route.state === 'travel') {
+          advanceRoute(state, route, dt)
+        } else {
+          route.fade -= dt * 1.8
+          if (route.fade <= 0) resetRoute(route)
         }
+        updatePacket(state, route)
       }
 
-      updatePacket(state)
+      const hasActive = state.routes.some((route) => route.active)
+      if (!hasActive) {
+        state.idleTimer -= dt
+        if (state.idleTimer <= 0) spawnBatch(state, frame)
+      }
     },
 
     render(state, frame) {
       const { ctx, width, height } = frame
       ctx.clearRect(0, 0, width, height)
       drawLinks(state, frame)
-      drawTrail(state, frame)
+      drawTrails(state, frame)
       drawNodes(state, frame)
-      drawPacket(state, frame)
+      drawPackets(state, frame)
       ctx.globalAlpha = 1
       ctx.globalCompositeOperation = 'source-over'
     },
@@ -158,63 +181,86 @@ function seedNodes(state, frame) {
   })
 }
 
-function findRoute(state) {
+function rollPacketCount() {
+  const roll = Math.random()
+  if (roll < 0.5) return 1
+  if (roll < 0.75) return 2
+  if (roll < 0.9) return 3
+  return 4
+}
+
+function pickSources(count, total) {
+  const allowShared = Math.random() < 0.05
+  const sources = []
+  for (let index = 0; index < count; index += 1) {
+    let source = Math.floor(Math.random() * total)
+    let attempts = 0
+    while (!allowShared && sources.includes(source) && attempts < 12) {
+      source = Math.floor(Math.random() * total)
+      attempts += 1
+    }
+    sources.push(source)
+  }
+  return sources
+}
+
+function findRoute(state, source) {
   const nodes = state.nodes
   const count = nodes.length
   if (count < 3) return null
 
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    const source = Math.floor(Math.random() * count)
-    const path = [source]
-    let current = source
-    let previous = -1
-    for (let hop = 0; hop < 8; hop += 1) {
-      let best = -1
-      let bestScore = -Infinity
-      for (let next = 0; next < count; next += 1) {
-        if (next === current || next === previous || path.includes(next)) continue
-        const dx = nodes[next].x - nodes[current].x
-        const dy = nodes[next].y - nodes[current].y
-        const square = dx * dx + dy * dy
-        if (square > LINK_SQUARE) continue
-        const spreadX = nodes[next].x - nodes[source].x
-        const spreadY = nodes[next].y - nodes[source].y
-        const score = spreadX * spreadX + spreadY * spreadY + square * 0.2
-        if (score > bestScore) {
-          bestScore = score
-          best = next
-        }
+  const path = [source]
+  let current = source
+  let previous = -1
+  for (let hop = 0; hop < 8; hop += 1) {
+    let best = -1
+    let bestScore = -Infinity
+    for (let next = 0; next < count; next += 1) {
+      if (next === current || next === previous || path.includes(next)) continue
+      const dx = nodes[next].x - nodes[current].x
+      const dy = nodes[next].y - nodes[current].y
+      const square = dx * dx + dy * dy
+      if (square > LINK_SQUARE) continue
+      const spreadX = nodes[next].x - nodes[source].x
+      const spreadY = nodes[next].y - nodes[source].y
+      const score = (spreadX * spreadX + spreadY * spreadY + square * 0.2) * (0.85 + Math.random() * 0.3)
+      if (score > bestScore) {
+        bestScore = score
+        best = next
       }
-      if (best < 0) break
-      previous = current
-      current = best
-      path.push(current)
     }
-    if (path.length >= 3) return path
+    if (best < 0) break
+    previous = current
+    current = best
+    path.push(current)
   }
-  return null
+
+  return path.length >= 3 ? path : null
 }
 
-function startRoute(state) {
-  const path = findRoute(state)
-  if (!path) {
-    state.idleTimer = 1.2
-    return
+function spawnBatch(state, frame) {
+  const count = rollPacketCount()
+  const sources = pickSources(count, state.nodes.length)
+  for (const source of sources) {
+    const route = state.routes.find((candidate) => !candidate.active)
+    if (!route) break
+    const path = findRoute(state, source)
+    if (!path) continue
+    route.active = true
+    route.path = path
+    route.cursor = 0
+    route.progress = 0
+    route.speed = 300 + Math.random() * 220
+    route.state = 'travel'
+    route.fade = 1
+    route.trailHead = 0
+    route.trailCount = 0
+    route.packet.valid = false
   }
-  state.route = {
-    path,
-    cursor: 0,
-    progress: 0,
-    speed: 300 + Math.random() * 220,
-    state: 'travel',
-    fade: 1,
-  }
-  state.trailCount = 0
-  state.trailHead = 0
+  state.idleTimer = 1.8 + Math.random() * 3
 }
 
-function advanceRoute(state, dt) {
-  const route = state.route
+function advanceRoute(state, route, dt) {
   const from = state.nodes[route.path[route.cursor]]
   const to = state.nodes[route.path[route.cursor + 1]]
   if (!from || !to) {
@@ -236,11 +282,10 @@ function advanceRoute(state, dt) {
   }
 }
 
-function updatePacket(state) {
-  const route = state.route
-  const packet = state.packet
+function updatePacket(state, route) {
+  const packet = route.packet
   packet.valid = false
-  if (!route || route.state !== 'travel') return
+  if (route.state !== 'travel' || !route.path) return
   const from = state.nodes[route.path[route.cursor]]
   const to = state.nodes[route.path[route.cursor + 1]]
   if (!from || !to) return
@@ -250,11 +295,11 @@ function updatePacket(state) {
   packet.valid = true
 }
 
-function pushTrail(state, x, y) {
-  state.trailX[state.trailHead] = x
-  state.trailY[state.trailHead] = y
-  state.trailHead = (state.trailHead + 1) % TRAIL_LENGTH
-  if (state.trailCount < TRAIL_LENGTH) state.trailCount += 1
+function pushTrail(route, x, y) {
+  route.trailX[route.trailHead] = x
+  route.trailY[route.trailHead] = y
+  route.trailHead = (route.trailHead + 1) % TRAIL_LENGTH
+  if (route.trailCount < TRAIL_LENGTH) route.trailCount += 1
 }
 
 function drawLinks(state, frame) {
@@ -293,24 +338,28 @@ function drawLinks(state, frame) {
   ctx.globalAlpha = 1
 }
 
-function drawTrail(state, frame) {
-  if (!state.route || state.trailCount < 2) return
+function drawTrails(state, frame) {
   const { ctx, intensity } = frame
-  const alpha = state.route.state === 'fade' ? Math.max(0, state.route.fade) : 1
   ctx.strokeStyle = frame.palette.accent3
   ctx.lineCap = 'round'
-  const start = state.trailCount < TRAIL_LENGTH ? 0 : state.trailHead
-  for (let index = 1; index < state.trailCount; index += 1) {
-    const previous = (start + index - 1) % TRAIL_LENGTH
-    const current = (start + index) % TRAIL_LENGTH
-    const factor = index / (state.trailCount - 1)
-    ctx.globalAlpha = (0.06 + intensity * 0.34) * Math.pow(factor, 1.5) * alpha
-    ctx.lineWidth = 0.6 + factor * 0.9
-    ctx.beginPath()
-    ctx.moveTo(state.trailX[previous], state.trailY[previous])
-    ctx.lineTo(state.trailX[current], state.trailY[current])
-    ctx.stroke()
+
+  for (const route of state.routes) {
+    if (!route.active || route.trailCount < 2) continue
+    const alpha = route.state === 'fade' ? Math.max(0, route.fade) : 1
+    const start = route.trailCount < TRAIL_LENGTH ? 0 : route.trailHead
+    for (let index = 1; index < route.trailCount; index += 1) {
+      const previous = (start + index - 1) % TRAIL_LENGTH
+      const current = (start + index) % TRAIL_LENGTH
+      const factor = index / (route.trailCount - 1)
+      ctx.globalAlpha = (0.06 + intensity * 0.34) * Math.pow(factor, 1.5) * alpha
+      ctx.lineWidth = 0.6 + factor * 0.9
+      ctx.beginPath()
+      ctx.moveTo(route.trailX[previous], route.trailY[previous])
+      ctx.lineTo(route.trailX[current], route.trailY[current])
+      ctx.stroke()
+    }
   }
+
   ctx.lineWidth = 1
   ctx.globalAlpha = 1
 }
@@ -330,14 +379,16 @@ function drawNodes(state, frame) {
   ctx.globalCompositeOperation = 'source-over'
 }
 
-function drawPacket(state, frame) {
-  const packet = state.packet
-  if (!packet.valid) return
+function drawPackets(state, frame) {
   const { ctx, intensity } = frame
-  pushTrail(state, packet.x, packet.y)
   ctx.globalCompositeOperation = 'lighter'
-  state.sparkles.drawBody(ctx, packet.x, packet.y, 1.4, 0.55 + intensity * 0.4, true)
-  state.sparkles.drawFlare(ctx, packet.x, packet.y, 1.6, 0.35 + intensity * 0.4)
+  for (const route of state.routes) {
+    if (!route.active || !route.packet.valid) continue
+    const packet = route.packet
+    pushTrail(route, packet.x, packet.y)
+    state.sparkles.drawBody(ctx, packet.x, packet.y, 1.4, 0.55 + intensity * 0.4, true)
+    state.sparkles.drawFlare(ctx, packet.x, packet.y, 1.6, 0.35 + intensity * 0.4)
+  }
   ctx.globalCompositeOperation = 'source-over'
   ctx.globalAlpha = 1
 }
