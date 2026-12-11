@@ -76,6 +76,39 @@ function updateValues(state, frame, dt) {
   }
 }
 
+function spawnPulse(state, frame, x, y) {
+  if (state.pulses.length >= 6) state.pulses.shift()
+  const speed = Math.max(220, Math.min(360, Math.min(frame.width, frame.height) * 0.4))
+  state.pulses.push({ x, y, start: frame.time, speed })
+}
+
+function updateMusicPulse(state, frame) {
+  state.musicTimer -= frame.dt
+  if (state.musicTimer > 0) return
+  state.musicTimer = 1
+
+  const button = document.getElementById('music-btn')
+  if (!button || !button.classList.contains('playing')) return
+
+  let origin = button
+  const player = document.getElementById('mobile-music-player')
+  if (player && player.classList.contains('expanded')) {
+    const candidates = [document.getElementById('player-play-pause'), document.getElementById('mobile-play-pause')]
+    for (const candidate of candidates) {
+      if (!candidate) continue
+      const rect = candidate.getBoundingClientRect()
+      if (rect.width > 0 && rect.height > 0) {
+        origin = candidate
+        break
+      }
+    }
+  }
+
+  const rect = origin.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return
+  spawnPulse(state, frame, rect.left + rect.width / 2, rect.top + rect.height / 2)
+}
+
 function buildGrid(state, frame) {
   const gap = frame.width < 640 ? 9 : 10
   const cols = Math.ceil(frame.width / gap) + 1
@@ -104,6 +137,7 @@ export function createDotMatrixBackground() {
         pulses: [],
         scratch: { x: 0, y: 0 },
         onPointerDown: null,
+        musicTimer: 1,
       }
     },
 
@@ -116,16 +150,16 @@ export function createDotMatrixBackground() {
     },
 
     update(state, frame) {
+      updateMusicPulse(state, frame)
       updateValues(state, frame, frame.dt)
     },
 
     activate(state, frame) {
       if (state.onPointerDown) return
+      state.musicTimer = 1
       state.onPointerDown = (event) => {
         if (event.button !== undefined && event.button !== 0) return
-        if (state.pulses.length >= 6) state.pulses.shift()
-        const speed = Math.max(220, Math.min(360, Math.min(frame.width, frame.height) * 0.4))
-        state.pulses.push({ x: event.clientX, y: event.clientY, start: frame.time, speed })
+        spawnPulse(state, frame, event.clientX, event.clientY)
       }
       window.addEventListener('pointerdown', state.onPointerDown, { passive: true })
     },
