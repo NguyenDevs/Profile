@@ -1,7 +1,7 @@
 import { MOBILE_BREAKPOINT } from '../config/site.js'
 import { pointer, updatePointer } from './pointer.js'
 
-const STRIP_FONTS = ['Kablammo', 'Bungee', 'Rubik Glitch', 'Jersey 10 Charted', 'Griffy', 'Rubik Maze']
+const STRIP_FONTS = ['Kablammo', 'Bungee', 'Rubik Glitch', 'Tiny5 Duo', 'Permanent Marker', 'Griffy', 'Rubik Maze']
 
 const STRIP_PATHS = [
   { rotate: -30, startX: -250, endX: 250, left: '0', bottom: '15%', top: 'auto', right: 'auto' },
