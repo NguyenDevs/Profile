@@ -82,6 +82,15 @@ function spawnPulse(state, frame, x, y) {
   state.pulses.push({ x, y, start: frame.time, speed })
 }
 
+function visibleCenter(element) {
+  if (!element) return null
+  const rect = element.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return null
+  const style = getComputedStyle(element)
+  if (style.visibility === 'hidden' || style.opacity === '0') return null
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+}
+
 function updateMusicPulse(state, frame) {
   state.musicTimer -= frame.dt
   if (state.musicTimer > 0) return
@@ -90,23 +99,25 @@ function updateMusicPulse(state, frame) {
   const button = document.getElementById('music-btn')
   if (!button || !button.classList.contains('playing')) return
 
-  let origin = button
+  let center = null
   const player = document.getElementById('mobile-music-player')
   if (player && player.classList.contains('expanded')) {
-    const candidates = [document.getElementById('player-play-pause'), document.getElementById('mobile-play-pause')]
-    for (const candidate of candidates) {
-      if (!candidate) continue
-      const rect = candidate.getBoundingClientRect()
-      if (rect.width > 0 && rect.height > 0) {
-        origin = candidate
-        break
-      }
+    for (const candidate of player.querySelectorAll('.play-pause')) {
+      center = visibleCenter(candidate)
+      if (center) break
     }
   }
 
-  const rect = origin.getBoundingClientRect()
-  if (rect.width <= 0 || rect.height <= 0) return
-  spawnPulse(state, frame, rect.left + rect.width / 2, rect.top + rect.height / 2)
+  if (!center) center = visibleCenter(button)
+  if (!center) {
+    for (const candidate of document.querySelectorAll('.play-pause')) {
+      center = visibleCenter(candidate)
+      if (center) break
+    }
+  }
+
+  if (!center) return
+  spawnPulse(state, frame, center.x, center.y)
 }
 
 function buildGrid(state, frame) {
