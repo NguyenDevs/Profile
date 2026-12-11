@@ -1,8 +1,9 @@
 import { createBackgroundScene } from './backgroundRuntime.js'
 import { hexToRgb } from './settings.js'
-import { pointer, pointerRepel } from './pointer.js'
+
 
 const LEVELS = 16
+const CLICK_DURATION = 1.2
 
 function mixColor(from, to, amount) {
   return {
@@ -43,35 +44,23 @@ function buildHexPoints(radius) {
 
 function updateValues(state, frame, dt) {
   const time = frame.time
-  const ease = dt >= 1 ? 1 : 1 - Math.exp(-dt * 5)
+  const ease = dt >= 1 ? 1 : 1 - Math.exp(-dt * 2.2)
   const pulses = state.clickPulses
-  const hasPulses = pulses.length > 0
 
   for (const hex of state.hexes) {
-    const wave = Math.sin(hex.phase + time * 0.8)
+    const wave = Math.sin(hex.phase + time * 0.22)
     const positive = wave > 0 ? wave : 0
     const square = positive * positive
     const fourth = square * square
-    let target = fourth * fourth * fourth * square * 0.8
-
-    if (hasPulses) {
-      for (const click of pulses) {
-        const age = time - click.start
-        if (age < 0 || age > 1.4) continue
-        const dx = hex.x - click.x
-        const dy = hex.y - click.y
-        const distance = Math.sqrt(dx * dx + dy * dy)
-        const radius = age * 420
-        const edge = 1 - Math.abs(distance - radius) / 30
-        if (edge > 0) target += edge * edge * (1 - age / 1.4) * 1.6
-      }
-    }
-
-    hex.value += (Math.min(1, target) - hex.value) * ease
+    const eighth = fourth * fourth
+    const peak = eighth * eighth * eighth
+    const glow = fourth * positive
+    const target = peak * 0.9 + glow * 0.16
+    hex.value += (target - hex.value) * ease
   }
 
   for (let index = pulses.length - 1; index >= 0; index -= 1) {
-    if (time - pulses[index].start > 1.4) pulses.splice(index, 1)
+    if (time - pulses[index].start > CLICK_DURATION) pulses.splice(index, 1)
   }
 }
 
@@ -110,7 +99,6 @@ export function createHexPulseBackground() {
         hexPoints: [],
         radius: 0,
         palette: [],
-        scratch: { x: 0, y: 0 },
         clickPulses: [],
         onPointerDown: null,
       }
@@ -121,7 +109,8 @@ export function createHexPulseBackground() {
       state.onPointerDown = (event) => {
         if (event.button !== undefined && event.button !== 0) return
         if (state.clickPulses.length >= 6) state.clickPulses.shift()
-        state.clickPulses.push({ x: event.clientX, y: event.clientY, start: frame.time })
+        const speed = Math.max(260, Math.min(520, Math.min(frame.width, frame.height) * 0.5))
+        state.clickPulses.push({ x: event.clientX, y: event.clientY, start: frame.time, speed })
       }
       window.addEventListener('pointerdown', state.onPointerDown, { passive: true })
     },
@@ -152,18 +141,31 @@ export function createHexPulseBackground() {
 
       const points = state.hexPoints
       const paths = new Array(LEVELS)
-      const activePointer = pointer.enabled
-      const scratch = state.scratch
+      const clicks = state.clickPulses
+      const time = frame.time
       const lastLevel = LEVELS - 1
 
       for (const hex of hexes) {
         let x = hex.x
         let y = hex.y
-        if (activePointer) {
-          pointerRepel(hex.x, hex.y, 170, 22, scratch)
-          x += scratch.x
-          y += scratch.y
+
+        if (clicks.length) {
+          for (const click of clicks) {
+            const age = time - click.start
+            if (age < 0 || age > CLICK_DURATION) continue
+            const dx = hex.x - click.x
+            const dy = hex.y - click.y
+            const distance = Math.sqrt(dx * dx + dy * dy)
+            if (distance < 0.001) continue
+            const radius = age * click.speed
+            const edge = 1 - Math.abs(distance - radius) / 46
+            if (edge <= 0) continue
+            const push = edge * edge * (1 - age / CLICK_DURATION) * 18
+            x += (dx / distance) * push
+            y += (dy / distance) * push
+          }
         }
+
         const level = Math.min(lastLevel, Math.max(0, Math.round(hex.value * lastLevel)))
         let path = paths[level]
         if (!path) {
