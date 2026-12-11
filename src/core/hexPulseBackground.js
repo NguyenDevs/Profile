@@ -2,7 +2,7 @@ import { createBackgroundScene } from './backgroundRuntime.js'
 import { hexToRgb } from './settings.js'
 import { pointer, pointerRepel } from './pointer.js'
 
-const LEVELS = 32
+const LEVELS = 16
 
 function mixColor(from, to, amount) {
   return {
@@ -43,46 +43,40 @@ function buildHexPoints(radius) {
 
 function updateValues(state, frame, dt) {
   const time = frame.time
-  const pulseX = frame.width * (0.5 + Math.sin(time * 0.13) * 0.32)
-  const pulseY = frame.height * (0.5 + Math.cos(time * 0.11) * 0.28)
-  const ringPhase = time * 1.1
   const ease = dt >= 1 ? 1 : 1 - Math.exp(-dt * 5)
+  const pulses = state.clickPulses
+  const hasPulses = pulses.length > 0
 
   for (const hex of state.hexes) {
-    const wave =
-      Math.sin(hex.col * 0.42 + hex.row * 0.19 + time * 0.7) +
-      Math.sin(hex.col * 0.17 - hex.row * 0.37 - time * 0.5) * 0.7 +
-      Math.sin((hex.col + hex.row) * 0.23 + time * 0.35) * 0.5
-    const idle = Math.pow(Math.max(0, wave / 2.2), 9) * 0.85
-    const dx = hex.x - pulseX
-    const dy = hex.y - pulseY
-    const ring = Math.sin(Math.sqrt(dx * dx + dy * dy) * 0.02 - ringPhase)
-    const pulse = Math.pow(Math.max(0, ring), 10) * 0.7
-    let target = Math.min(1, idle + pulse)
+    const wave = Math.sin(hex.phase + time * 0.8)
+    const positive = wave > 0 ? wave : 0
+    const square = positive * positive
+    const fourth = square * square
+    let target = fourth * fourth * fourth * square * 0.8
 
-    for (const click of state.clickPulses) {
-      const age = time - click.start
-      if (age < 0 || age > 1.4) continue
-      const clickX = hex.x - click.x
-      const clickY = hex.y - click.y
-      const distance = Math.sqrt(clickX * clickX + clickY * clickY)
-      const radius = age * 420
-      const band = 30
-      const edge = 1 - Math.abs(distance - radius) / band
-      if (edge <= 0) continue
-      target = Math.max(target, edge * edge * (1 - age / 1.4))
+    if (hasPulses) {
+      for (const click of pulses) {
+        const age = time - click.start
+        if (age < 0 || age > 1.4) continue
+        const dx = hex.x - click.x
+        const dy = hex.y - click.y
+        const distance = Math.sqrt(dx * dx + dy * dy)
+        const radius = age * 420
+        const edge = 1 - Math.abs(distance - radius) / 30
+        if (edge > 0) target += edge * edge * (1 - age / 1.4) * 1.6
+      }
     }
 
     hex.value += (Math.min(1, target) - hex.value) * ease
   }
 
-  for (let index = state.clickPulses.length - 1; index >= 0; index -= 1) {
-    if (time - state.clickPulses[index].start > 1.4) state.clickPulses.splice(index, 1)
+  for (let index = pulses.length - 1; index >= 0; index -= 1) {
+    if (time - pulses[index].start > 1.4) pulses.splice(index, 1)
   }
 }
 
 function buildGrid(state, frame) {
-  const radius = frame.width < 640 ? 12 : frame.width < 1100 ? 14 : 15
+  const radius = frame.width < 640 ? 13 : frame.width < 1100 ? 15 : 17
   const stepX = radius * Math.sqrt(3)
   const stepY = radius * 1.5
   const originX = -stepX
@@ -96,7 +90,7 @@ function buildGrid(state, frame) {
     const offset = (row % 2) * (stepX / 2)
     for (let col = 0; col < cols; col += 1) {
       const x = originX + col * stepX + offset
-      hexes.push({ x, y, col, row, value: 0 })
+      hexes.push({ x, y, col, row, value: 0, phase: col * 12.9 + row * 78.2 + Math.sin(col * row) * 3 })
     }
   }
 
@@ -166,7 +160,7 @@ export function createHexPulseBackground() {
         let x = hex.x
         let y = hex.y
         if (activePointer) {
-          pointerRepel(hex.x, hex.y, 150, 10, scratch)
+          pointerRepel(hex.x, hex.y, 170, 22, scratch)
           x += scratch.x
           y += scratch.y
         }
