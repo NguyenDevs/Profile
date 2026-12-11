@@ -1,319 +1,350 @@
+import { createBackgroundScene } from './backgroundRuntime.js'
+import { createSparkleSet } from './sparkle.js'
+import { pointer } from './pointer.js'
+
+function flareEnvelope(progress) {
+  if (progress < 0.16) return progress / 0.16
+  return Math.pow(1 - (progress - 0.16) / 0.84, 1.5)
+}
+
+function rgba(hex, alpha) {
+  const value = parseInt(hex.replace('#', ''), 16)
+  const r = (value >> 16) & 255
+  const g = (value >> 8) & 255
+  const b = value & 255
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
 export function createGridBackground() {
-  const canvas = document.createElement('canvas')
-  canvas.className = 'grid-bg'
-  canvas.setAttribute('aria-hidden', 'true')
-  document.body.appendChild(canvas)
-  const context = canvas.getContext('2d')
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const pointer = { x: 0.5 }
-  const palette = { accent: '#a78bfa', accent2: '#7c3aed', accent3: '#c4b5fd' }
+  return createBackgroundScene({
+    className: 'grid-bg',
 
-  let active = false
-  let motion = true
-  let intensity = 0.6
-  let width = 0
-  let height = 0
-  let frame = 0
-  let lastTime = 0
-  let elapsed = 0
-  let skyTime = 0
-  let stars = []
-  let shooting = []
-  let shootingClock = 0
-  let nextShooting = 4
-
-  function readPalette() {
-    const styles = getComputedStyle(document.documentElement)
-    palette.accent = styles.getPropertyValue('--accent').trim() || palette.accent3
-    palette.accent2 = styles.getPropertyValue('--accent2').trim() || palette.accent
-    palette.accent3 = styles.getPropertyValue('--accent3').trim() || palette.accent
-  }
-
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    width = window.innerWidth
-    height = window.innerHeight
-    canvas.width = Math.floor(width * dpr)
-    canvas.height = Math.floor(height * dpr)
-    canvas.style.width = `${width}px`
-    canvas.style.height = `${height}px`
-    context.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const count = Math.max(40, Math.min(140, Math.round(width / 12)))
-    stars = Array.from({ length: count }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height * 0.5,
-      size: 0.35 + Math.random() * 1.55,
-      phase: Math.random() * Math.PI * 2,
-      twinkleSpeed: 0.55 + Math.random() * 2.4,
-      bright: 0.35 + Math.random() * 0.65,
-      accent: Math.random() < 0.16,
-    }))
-    shooting = []
-    shootingClock = 0
-    nextShooting = 3 + Math.random() * 5
-  }
-
-  function spawnShooting() {
-    if (shooting.length >= 4) return
-    const count = Math.random() < 0.25 ? 2 + Math.floor(Math.random() * 3) : 1
-    const baseX = width * (0.05 + Math.random() * 0.72)
-    const baseY = height * (0.04 + Math.random() * 0.28)
-    const baseSpeed = 4.5 + Math.random() * 4
-    const baseAngle = 0.3 + Math.random() * 0.2
-    const available = Math.min(count, 4 - shooting.length)
-    for (let index = 0; index < available; index += 1) {
-      const speed = baseSpeed * (0.86 + Math.random() * 0.28)
-      const angle = baseAngle + (Math.random() - 0.5) * 0.08
-      shooting.push({
-        x: baseX + (Math.random() - 0.5) * 80,
-        y: baseY + (Math.random() - 0.5) * 40,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        life: 1 + Math.random() * 0.8,
-        length: 60 + Math.random() * 60,
-      })
-    }
-  }
-
-  function updateShooting(delta) {
-    shootingClock += delta * 0.016
-    if (shootingClock >= nextShooting) {
-      spawnShooting()
-      nextShooting = shootingClock + 5 + Math.random() * 8
-    }
-    const horizon = height * 0.56
-    for (let index = shooting.length - 1; index >= 0; index -= 1) {
-      const meteor = shooting[index]
-      meteor.x += meteor.vx * delta
-      meteor.y += meteor.vy * delta
-      meteor.life -= delta * 0.016
-      if (meteor.life <= 0 || meteor.x > width + 100 || meteor.y > horizon) shooting.splice(index, 1)
-    }
-  }
-
-  function drawStars(horizon) {
-    for (const star of stars) {
-      if (star.y > horizon - 30) continue
-      const slow = 0.5 + 0.5 * Math.sin(skyTime * star.twinkleSpeed + star.phase)
-      const fleck = 0.5 + 0.5 * Math.sin(skyTime * star.twinkleSpeed * 2.7 + star.phase * 1.7)
-      const twinkle = 0.3 + 0.7 * Math.pow(slow, 2.4) * (0.7 + 0.3 * fleck)
-      context.globalAlpha = (0.08 + intensity * 0.52) * star.bright * twinkle
-      context.fillStyle = star.accent ? palette.accent3 : '#f4f2fb'
-      context.beginPath()
-      context.arc(star.x, star.y, star.size, 0, Math.PI * 2)
-      context.fill()
-    }
-  }
-
-  function drawShooting(horizon) {
-    if (!shooting.length) return
-    context.save()
-    context.lineCap = 'round'
-    for (const meteor of shooting) {
-      if (meteor.y > horizon - 10) continue
-      const speed = Math.hypot(meteor.vx, meteor.vy) || 1
-      const tailX = meteor.x - (meteor.vx / speed) * meteor.length
-      const tailY = meteor.y - (meteor.vy / speed) * meteor.length
-      const lifeFade = Math.min(1, meteor.life * 1.8)
-      const gradient = context.createLinearGradient(tailX, tailY, meteor.x, meteor.y)
-      gradient.addColorStop(0, 'transparent')
-      gradient.addColorStop(0.68, palette.accent3)
-      gradient.addColorStop(1, '#ffffff')
-      context.globalAlpha = (0.18 + intensity * 0.5) * lifeFade
-      context.strokeStyle = gradient
-      context.lineWidth = 1.3
-      context.shadowColor = palette.accent3
-      context.shadowBlur = 8
-      context.beginPath()
-      context.moveTo(tailX, tailY)
-      context.lineTo(meteor.x, meteor.y)
-      context.stroke()
-      context.shadowBlur = 0
-      context.globalAlpha = (0.35 + intensity * 0.55) * lifeFade
-      context.fillStyle = '#ffffff'
-      context.beginPath()
-      context.arc(meteor.x, meteor.y, 1.2, 0, Math.PI * 2)
-      context.fill()
-    }
-    context.restore()
-  }
-
-  function drawSun(sunX, sunY, radius) {
-    const glow = context.createRadialGradient(sunX, sunY, 0, sunX, sunY, radius * 3.4)
-    glow.addColorStop(0, palette.accent3)
-    glow.addColorStop(0.38, palette.accent)
-    glow.addColorStop(1, 'transparent')
-    context.globalAlpha = 0.08 + intensity * 0.14
-    context.fillStyle = glow
-    context.fillRect(0, 0, width, height * 0.7)
-    context.globalAlpha = 1
-
-    context.save()
-    context.beginPath()
-    context.arc(sunX, sunY, radius, 0, Math.PI * 2)
-    context.clip()
-    const sunGradient = context.createLinearGradient(0, sunY - radius, 0, sunY + radius)
-    sunGradient.addColorStop(0, palette.accent3)
-    sunGradient.addColorStop(0.5, palette.accent)
-    sunGradient.addColorStop(1, palette.accent2)
-    context.fillStyle = sunGradient
-    context.fillRect(sunX - radius, sunY - radius, radius * 2, radius * 2)
-    context.fillStyle = 'rgba(5, 5, 10, 0.92)'
-    for (let index = 0; index < 8; index += 1) {
-      const stripeY = sunY - radius * 0.05 + index * (radius * 0.15)
-      const stripeHeight = 1 + index * 0.85
-      context.fillRect(sunX - radius, stripeY, radius * 2, stripeHeight)
-    }
-    context.restore()
-
-    context.globalAlpha = 0.5 + intensity * 0.4
-    context.strokeStyle = palette.accent3
-    context.shadowColor = palette.accent3
-    context.shadowBlur = 22
-    context.lineWidth = 1.5
-    context.beginPath()
-    context.arc(sunX, sunY, radius, 0, Math.PI * 2)
-    context.stroke()
-    context.shadowBlur = 0
-    context.globalAlpha = 1
-  }
-
-  function draw() {
-    if (!width || !height) return
-    context.clearRect(0, 0, width, height)
-    const horizon = height * 0.58
-    const vanishX = width * (0.5 + (pointer.x - 0.5) * 0.06)
-    const sunRadius = Math.min(width, height) * 0.13
-    const sunY = horizon - sunRadius * 0.35
-
-    drawStars(horizon)
-    drawShooting(horizon)
-    drawSun(vanishX, sunY, sunRadius)
-
-    const haze = context.createLinearGradient(0, horizon - 90, 0, horizon + 40)
-    haze.addColorStop(0, 'transparent')
-    haze.addColorStop(0.55, palette.accent3)
-    haze.addColorStop(1, 'transparent')
-    context.globalAlpha = 0.08 + intensity * 0.14
-    context.fillStyle = haze
-    context.fillRect(0, horizon - 90, width, 130)
-    context.globalAlpha = 1
-
-    context.strokeStyle = palette.accent3
-    context.shadowColor = palette.accent3
-    context.shadowBlur = 26 * (0.4 + intensity)
-    context.globalAlpha = 0.35 + intensity * 0.45
-    context.beginPath()
-    context.moveTo(0, horizon)
-    context.lineTo(width, horizon)
-    context.stroke()
-    context.shadowBlur = 0
-
-    const columns = 26
-    const spread = width / columns
-    context.strokeStyle = palette.accent
-    for (let index = -columns; index <= columns; index += 1) {
-      const bottomX = vanishX + index * spread
-      context.globalAlpha = (0.05 + intensity * 0.16) * (1 - (Math.abs(index) / columns) * 0.45)
-      context.beginPath()
-      context.moveTo(vanishX, horizon)
-      context.lineTo(bottomX, height)
-      context.stroke()
-    }
-
-    const rows = 20
-    for (let index = 0; index < rows; index += 1) {
-      const progress = ((index / rows) + elapsed) % 1
-      const y = horizon + Math.pow(progress, 2.4) * (height - horizon)
-      context.globalAlpha = (0.04 + intensity * 0.22) * (0.2 + progress * 0.8)
-      context.beginPath()
-      context.moveTo(0, y)
-      context.lineTo(width, y)
-      context.stroke()
-    }
-
-    const vignette = context.createRadialGradient(width / 2, height * 0.52, Math.min(width, height) * 0.28, width / 2, height * 0.52, Math.max(width, height) * 0.78)
-    vignette.addColorStop(0, 'transparent')
-    vignette.addColorStop(1, 'rgba(5, 5, 10, 0.6)')
-    context.globalAlpha = 1
-    context.fillStyle = vignette
-    context.fillRect(0, 0, width, height)
-  }
-
-  function tick(now) {
-    if (!active) {
-      frame = 0
-      return
-    }
-    frame = requestAnimationFrame(tick)
-    if (document.hidden) return
-    const delta = Math.min((now - lastTime) / 16.667, 2)
-    lastTime = now
-    elapsed = (elapsed + delta * 0.0016) % 1
-    skyTime += delta * 0.016
-    updateShooting(delta)
-    draw()
-  }
-
-  function cancelLoop() {
-    if (frame) cancelAnimationFrame(frame)
-    frame = 0
-  }
-
-  function syncLoop() {
-    if (!active) {
-      cancelLoop()
-      return
-    }
-    if (!motion || reducedMotion) {
-      cancelLoop()
-      draw()
-      return
-    }
-    if (!frame) {
-      lastTime = performance.now()
-      frame = requestAnimationFrame(tick)
-    }
-  }
-
-  function onPointer(event) {
-    pointer.x = event.clientX / window.innerWidth
-  }
-
-  function onResize() {
-    if (!active) return
-    resize()
-    syncLoop()
-  }
-
-  function onVisibility() {
-    if (active && !document.hidden) syncLoop()
-  }
-
-  window.addEventListener('mousemove', onPointer)
-  window.addEventListener('resize', onResize)
-  document.addEventListener('visibilitychange', onVisibility)
-
-  return {
-    setActive(isActive, isMotion, nextIntensity, nextColor) {
-      active = isActive
-      motion = isMotion
-      intensity = nextIntensity
-      if (nextColor) palette.accent3 = nextColor
-      readPalette()
-      canvas.classList.toggle('is-active', active)
-      if (active) {
-        resize()
-        syncLoop()
-      } else {
-        cancelLoop()
-        context.clearRect(0, 0, width, height)
+    create() {
+      return {
+        sparkles: createSparkleSet(),
+        stars: [],
+        shooting: [],
+        shootingClock: 0,
+        nextShooting: 4,
+        gridTime: 0,
+        radius: 0,
+        sunGlow: null,
+        sunDisc: null,
+        haze: null,
+        horizonGlow: null,
+        vignette: null,
       }
     },
-    setColor(nextColor) {
-      palette.accent3 = nextColor
-      readPalette()
-      if (active && (!motion || reducedMotion)) draw()
+
+    onColor(state, frame) {
+      state.sparkles.build(frame.palette)
+      if (frame.width) buildGradients(state, frame)
     },
+
+    resize(state, frame, info) {
+      buildGradients(state, frame)
+      if (!info.first && !info.widthChanged) return
+      seedStars(state, frame)
+      state.shooting = []
+      state.shootingClock = 0
+      state.nextShooting = 3 + Math.random() * 5
+    },
+
+    update(state, frame) {
+      const time = frame.time
+      state.gridTime += frame.dt * 0.09
+
+      for (const star of state.stars) {
+        if (time >= star.nextGlow) {
+          star.target = 0.45 + Math.random() * 0.55
+          star.nextGlow = time + 0.8 + Math.random() * 4.5
+        }
+        const ease = 1 - Math.exp(-frame.dt * (0.7 + star.rate * 0.7))
+        star.glow += (star.target - star.glow) * ease
+
+        if (!star.canFlare) continue
+        if (!star.flaring && time >= star.flareAt) {
+          star.flaring = true
+          star.flareStart = time
+          star.flareDur = 0.4 + Math.random() * 0.6
+        }
+        if (!star.flaring) {
+          star.flare = 0
+          continue
+        }
+        const progress = (time - star.flareStart) / star.flareDur
+        if (progress >= 1) {
+          star.flaring = false
+          star.flare = 0
+          star.flareAt = time + 5 + Math.random() * 12
+        } else {
+          star.flare = flareEnvelope(progress)
+        }
+      }
+
+      state.shootingClock += frame.dt
+      if (state.shootingClock >= state.nextShooting) {
+        spawnShooting(state, frame)
+        state.nextShooting = state.shootingClock + 6 + Math.random() * 9
+      }
+      const horizon = frame.height * 0.56
+      for (let index = state.shooting.length - 1; index >= 0; index -= 1) {
+        const meteor = state.shooting[index]
+        meteor.x += meteor.vx * frame.dt
+        meteor.y += meteor.vy * frame.dt
+        meteor.life -= frame.dt * 0.32
+        if (meteor.life <= 0 || meteor.x > frame.width + 120 || meteor.y > horizon) {
+          state.shooting.splice(index, 1)
+        }
+      }
+    },
+
+    render(state, frame) {
+      const { ctx, width, height, palette, intensity } = frame
+      const horizon = height * 0.58
+      const parallax = pointer.enabled ? -pointer.nx * 24 : 0
+      const vanishX = width * 0.5 + parallax
+      const sunRadius = state.radius || Math.min(width, height) * 0.13
+      const sunY = horizon - sunRadius * 0.35
+
+      ctx.clearRect(0, 0, width, height)
+
+      drawStars(state, frame, horizon)
+      drawShooting(state, frame, horizon)
+
+      if (state.sunGlow) {
+        const size = state.sunGlow.width
+        ctx.globalAlpha = 0.08 + intensity * 0.16
+        ctx.drawImage(state.sunGlow, vanishX - size / 2, sunY - size / 2)
+      }
+      if (state.sunDisc) {
+        const size = state.sunDisc.width
+        ctx.globalAlpha = 1
+        ctx.drawImage(state.sunDisc, vanishX - size / 2, sunY - size / 2)
+
+        ctx.save()
+        ctx.beginPath()
+        ctx.arc(vanishX, sunY, Math.max(1, sunRadius - 1.2), 0, Math.PI * 2)
+        ctx.clip()
+        ctx.beginPath()
+        ctx.rect(vanishX - sunRadius, sunY, sunRadius * 2, sunRadius)
+        ctx.clip()
+        ctx.fillStyle = 'rgba(5, 5, 10, 0.92)'
+        const spacing = sunRadius * 0.16
+        const offset = (frame.time * Math.max(4, sunRadius * 0.07)) % spacing
+        for (let y = sunY - spacing + offset; y < sunY + sunRadius; y += spacing) {
+          const progress = Math.min(1, Math.max(0, (y - sunY) / sunRadius))
+          const stripeHeight = 1 + progress * sunRadius * 0.08
+          ctx.fillRect(vanishX - sunRadius, y, sunRadius * 2, stripeHeight)
+        }
+        ctx.restore()
+      }
+
+      if (state.haze) {
+        ctx.globalAlpha = 0.08 + intensity * 0.14
+        ctx.fillStyle = state.haze
+        ctx.fillRect(0, horizon - 90, width, 130)
+      }
+
+      if (state.horizonGlow) {
+        ctx.globalAlpha = 0.14 + intensity * 0.28
+        ctx.fillStyle = state.horizonGlow
+        ctx.fillRect(0, horizon - 36, width, 72)
+      }
+      ctx.globalAlpha = 0.35 + intensity * 0.45
+      ctx.strokeStyle = palette.accent3
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(0, horizon)
+      ctx.lineTo(width, horizon)
+      ctx.stroke()
+
+      const columns = width < 640 ? 18 : 26
+      const spread = width / columns
+      ctx.strokeStyle = palette.accent
+      for (let index = -columns; index <= columns; index += 1) {
+        const bottomX = vanishX + index * spread
+        ctx.globalAlpha = (0.05 + intensity * 0.16) * (1 - (Math.abs(index) / columns) * 0.45)
+        ctx.beginPath()
+        ctx.moveTo(vanishX, horizon)
+        ctx.lineTo(bottomX, height)
+        ctx.stroke()
+      }
+
+      const rows = 20
+      for (let index = 0; index < rows; index += 1) {
+        const progress = (index / rows + state.gridTime) % 1
+        const y = horizon + Math.pow(progress, 2.4) * (height - horizon)
+        ctx.globalAlpha = (0.04 + intensity * 0.22) * (0.2 + progress * 0.8)
+        ctx.beginPath()
+        ctx.moveTo(0, y)
+        ctx.lineTo(width, y)
+        ctx.stroke()
+      }
+
+      ctx.globalAlpha = 1
+      if (state.vignette) {
+        ctx.fillStyle = state.vignette
+        ctx.fillRect(0, 0, width, height)
+      }
+    },
+  })
+}
+
+function drawStars(state, frame, horizon) {
+  const { ctx, intensity } = frame
+  const parallaxX = pointer.enabled ? -pointer.nx * 14 : 0
+  const parallaxY = pointer.enabled ? -pointer.ny * 10 : 0
+  ctx.globalCompositeOperation = 'lighter'
+  for (const star of state.stars) {
+    if (star.y > horizon - 30) continue
+    const x = star.x + parallaxX * star.depth
+    const y = star.y + parallaxY * star.depth
+    const alpha = (0.14 + star.glow * (0.26 + intensity * 0.5)) * star.bright
+    state.sparkles.drawBody(ctx, x, y, star.size, alpha, star.warm)
+    if (star.flare > 0) {
+      const size = star.size * (1.2 + star.flare * 1.5)
+      state.sparkles.drawFlare(ctx, x, y, size, star.flare * (0.4 + intensity * 0.45))
+    }
   }
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+function drawShooting(state, frame, horizon) {
+  if (!state.shooting.length) return
+  const { ctx, palette, intensity } = frame
+  ctx.lineCap = 'round'
+  for (const meteor of state.shooting) {
+    if (meteor.y > horizon - 10) continue
+    const speed = Math.hypot(meteor.vx, meteor.vy) || 1
+    const tailX = meteor.x - (meteor.vx / speed) * meteor.length
+    const tailY = meteor.y - (meteor.vy / speed) * meteor.length
+    const fade = Math.min(1, meteor.life * 1.6)
+    ctx.strokeStyle = palette.accent3
+    ctx.lineWidth = 1.2
+    for (let segment = 0; segment < 3; segment += 1) {
+      const start = segment / 3
+      const end = (segment + 1) / 3
+      ctx.globalAlpha = (0.08 + segment * 0.14) * fade * (0.4 + intensity * 0.6)
+      ctx.beginPath()
+      ctx.moveTo(tailX + (meteor.x - tailX) * start, tailY + (meteor.y - tailY) * start)
+      ctx.lineTo(tailX + (meteor.x - tailX) * end, tailY + (meteor.y - tailY) * end)
+      ctx.stroke()
+    }
+    state.sparkles.drawFlare(ctx, meteor.x, meteor.y, 1.3, fade * (0.4 + intensity * 0.4))
+  }
+  ctx.globalAlpha = 1
+}
+
+function seedStars(state, frame) {
+  const { width, height } = frame
+  const count = Math.round(Math.max(36, Math.min(120, width / 13)))
+  state.stars = Array.from({ length: count }, () => {
+    const large = Math.random() < 0.08
+    return {
+      x: Math.random() * width,
+      y: Math.random() * height * 0.5,
+      size: large ? 1.4 + Math.random() * 1 : 0.3 + Math.pow(Math.random(), 1.7) * 1.05,
+      depth: Math.random(),
+      bright: 0.45 + Math.random() * 0.55,
+      warm: Math.random() < 0.5,
+      glow: Math.random(),
+      target: Math.random(),
+      nextGlow: Math.random() * 3,
+      rate: 0.6 + Math.random() * 1.9,
+      canFlare: large || Math.random() < 0.14,
+      flaring: false,
+      flare: 0,
+      flareAt: 1.5 + Math.random() * 10,
+      flareStart: 0,
+      flareDur: 0.5,
+    }
+  })
+}
+
+function spawnShooting(state, frame) {
+  const baseX = frame.width * (0.05 + Math.random() * 0.72)
+  const baseY = frame.height * (0.04 + Math.random() * 0.28)
+  const speed = 250 + Math.random() * 220
+  const angle = 0.3 + Math.random() * 0.18
+  state.shooting.push({
+    x: baseX,
+    y: baseY,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    life: 1,
+    length: 60 + Math.random() * 60,
+  })
+}
+
+function buildGradients(state, frame) {
+  const { ctx, width, height, palette } = frame
+  if (!width || !height) return
+
+  const radius = Math.min(width, height) * 0.13
+  state.radius = radius
+
+  const glowSize = Math.ceil(radius * 6.8)
+  const glowCanvas = document.createElement('canvas')
+  glowCanvas.width = glowSize
+  glowCanvas.height = glowSize
+  const glowContext = glowCanvas.getContext('2d')
+  const glowCenter = glowSize / 2
+  const glow = glowContext.createRadialGradient(glowCenter, glowCenter, 0, glowCenter, glowCenter, glowCenter)
+  glow.addColorStop(0, rgba(palette.accent3, 0.9))
+  glow.addColorStop(0.22, rgba(palette.accent, 0.55))
+  glow.addColorStop(0.55, rgba(palette.accent, 0.14))
+  glow.addColorStop(1, rgba(palette.accent, 0))
+  glowContext.fillStyle = glow
+  glowContext.fillRect(0, 0, glowSize, glowSize)
+  state.sunGlow = glowCanvas
+
+  const discSize = Math.ceil(radius * 2 + 6)
+  const discCanvas = document.createElement('canvas')
+  discCanvas.width = discSize
+  discCanvas.height = discSize
+  const discContext = discCanvas.getContext('2d')
+  const center = discSize / 2
+  discContext.save()
+  discContext.beginPath()
+  discContext.arc(center, center, radius, 0, Math.PI * 2)
+  discContext.clip()
+  const fill = discContext.createLinearGradient(0, center - radius, 0, center + radius)
+  fill.addColorStop(0, palette.accent3)
+  fill.addColorStop(0.5, palette.accent)
+  fill.addColorStop(1, palette.accent2)
+  discContext.fillStyle = fill
+  discContext.fillRect(center - radius, center - radius, radius * 2, radius * 2)
+  discContext.restore()
+  discContext.strokeStyle = rgba(palette.accent3, 0.55)
+  discContext.lineWidth = 1.5
+  discContext.beginPath()
+  discContext.arc(center, center, radius, 0, Math.PI * 2)
+  discContext.stroke()
+  state.sunDisc = discCanvas
+
+  const horizon = height * 0.58
+  const haze = ctx.createLinearGradient(0, horizon - 90, 0, horizon + 40)
+  haze.addColorStop(0, 'rgba(0, 0, 0, 0)')
+  haze.addColorStop(0.55, palette.accent3)
+  haze.addColorStop(1, 'rgba(0, 0, 0, 0)')
+  state.haze = haze
+
+  const horizonGlow = ctx.createLinearGradient(0, horizon - 36, 0, horizon + 36)
+  horizonGlow.addColorStop(0, 'rgba(0, 0, 0, 0)')
+  horizonGlow.addColorStop(0.5, palette.accent3)
+  horizonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)')
+  state.horizonGlow = horizonGlow
+
+  const vignette = ctx.createRadialGradient(
+    width / 2,
+    height * 0.52,
+    Math.min(width, height) * 0.28,
+    width / 2,
+    height * 0.52,
+    Math.max(width, height) * 0.78,
+  )
+  vignette.addColorStop(0, 'rgba(5, 5, 10, 0)')
+  vignette.addColorStop(1, 'rgba(5, 5, 10, 0.6)')
+  state.vignette = vignette
 }

@@ -7,6 +7,8 @@ import { createStarsBackground } from './starsBackground.js'
 import { createWavesBackground } from './wavesBackground.js'
 import { createRainBackground } from './rainBackground.js'
 import { createTopoBackground } from './topoBackground.js'
+import { createHexPulseBackground } from './hexPulseBackground.js'
+import { createDotMatrixBackground } from './dotMatrixBackground.js'
 import { syncMusicPlayerMode } from './playerMode.js'
 import { accentColor, applyPalette, applyTheme, paletteFromHue } from './settings.js'
 
@@ -24,6 +26,8 @@ export function createAppearance(initialSettings) {
   const waves = createWavesBackground()
   const rain = createRainBackground()
   const topo = createTopoBackground()
+  const hexPulse = createHexPulseBackground()
+  const dotMatrix = createDotMatrixBackground()
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   let rgbTimer = null
@@ -42,6 +46,8 @@ export function createAppearance(initialSettings) {
     waves.setColor(palette.accent3)
     rain.setColor(palette.accent3)
     topo.setColor(palette.accent3)
+    hexPulse.setColor(palette.accent3)
+    dotMatrix.setColor(palette.accent3)
   }
 
   function startRgb() {
@@ -86,13 +92,15 @@ export function createAppearance(initialSettings) {
       waves.setColor(accentColor())
       rain.setColor(accentColor())
       topo.setColor(accentColor())
+      hexPulse.setColor(accentColor())
+      dotMatrix.setColor(accentColor())
     }
 
     const style = settings.backgroundStyle
     const motion = settings.backgroundMotion
     const intensity = settings.backgroundIntensity / 100
 
-    cursor.setActive(style === 'aurora')
+    cursor.setActive(style === 'aurora', motion)
     textStrip.setActive(style === 'aurora' && motion)
     ascii.setActive(style === 'ascii', motion, intensity, accentColor())
     flow.setActive(style === 'flow', motion, intensity, accentColor())
@@ -102,6 +110,8 @@ export function createAppearance(initialSettings) {
     waves.setActive(style === 'waves', motion, intensity, accentColor())
     rain.setActive(style === 'rain', motion, intensity, accentColor())
     topo.setActive(style === 'topo', motion, intensity, accentColor())
+    hexPulse.setActive(style === 'hexpulse', motion, intensity, accentColor())
+    dotMatrix.setActive(style === 'dotmatrix', motion, intensity, accentColor())
   }
 
   apply(initialSettings)
