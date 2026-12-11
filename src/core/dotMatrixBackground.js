@@ -1,11 +1,14 @@
 import { createBackgroundScene } from './backgroundRuntime.js'
 import { hexToRgb } from './settings.js'
+import { getNoiseTile, sampleNoiseTile } from './noise.js'
 import { pointer, pointerRepel } from './pointer.js'
 
 const LEVELS = 32
 const PULSE_DURATION = 1.7
 
 const SIZES = Array.from({ length: LEVELS }, (_, index) => 2.2 + (index / (LEVELS - 1)) * 4.8)
+
+let noiseTile = null
 
 function mixColor(from, to, amount) {
   return {
@@ -27,50 +30,41 @@ function buildPalette(palette) {
     const to = lower ? mid : bright
     const amount = lower ? value / 0.55 : (value - 0.55) / 0.45
     const color = mixColor(from, to, amount)
-    return `rgba(${color.r}, ${color.g}, ${color.b}, ${(0.14 + value * 0.74).toFixed(3)})`
+    return `rgba(${color.r}, ${color.g}, ${color.b}, ${(0.08 + value * 0.8).toFixed(3)})`
   })
 }
 
 function updateValues(state, frame, dt) {
   const time = frame.time
-  const ease = dt >= 1 ? 1 : 1 - Math.exp(-dt * 6)
+  const ease = dt >= 1 ? 1 : 1 - Math.exp(-dt * 14)
   const pulses = state.pulses
+  const hasPulses = pulses.length > 0
+  const tile = noiseTile || (noiseTile = getNoiseTile())
 
-  const band = state.gap * 1.2
-  const echoBand = state.gap * 2.6
-  const spoke = state.gap * 0.7
-  const echoOffset = state.gap * 4
+  const feature = Math.max(
+    180,
+    Math.min(380, Math.min(frame.width, frame.height) * 0.35),
+    frame.width / 6.5,
+  )
+  const scale = 25 / feature
+  const baseX = 128 - (frame.width / 2) * scale + Math.sin(time * 0.07) * 22 + Math.sin(time * 0.021) * 9
+  const baseY = 128 - (frame.height / 2) * scale + Math.cos(time * 0.06) * 18 + Math.sin(time * 0.031) * 7
 
   for (const dot of state.dots) {
-    const wave =
-      (Math.sin(dot.x * 0.018 + time * 0.9) +
-        Math.sin(dot.y * 0.028 - time * 0.6) +
-        Math.sin((dot.x + dot.y) * 0.014 + time * 0.4) +
-        Math.sin(dot.x * 0.061 - dot.y * 0.043 + time * 1.1) * 0.55) /
-      3.55
-    let target = Math.pow(Math.max(0, wave), 2.2) * 0.62
+    const noise = sampleNoiseTile(tile, baseX + dot.x * scale, baseY + dot.y * scale)
+    let target = Math.pow(Math.max(0, (noise + 0.05) / 0.75), 2) * 0.45
 
-    for (const pulse of pulses) {
-      const age = time - pulse.start
-      if (age < 0 || age > PULSE_DURATION) continue
-      const dx = dot.x - pulse.x
-      const dy = dot.y - pulse.y
-      const distance = Math.abs(dx) + Math.abs(dy)
-      const radius = age * pulse.speed
-      const fade = 1 - age / PULSE_DURATION
-      const trace = dot.trace < 0.25 ? 0.2 : 0.55 + dot.trace * 0.45
-
-      const edge = 1 - Math.abs(distance - radius) / band
-      if (edge > 0) target += edge * edge * fade * trace * 1.5
-
-      const echo = 1 - Math.abs(distance - (radius - echoOffset)) / echoBand
-      if (echo > 0) target += echo * echo * fade * trace * 0.45
-
-      if (distance <= radius && (Math.abs(dx) < spoke || Math.abs(dy) < spoke)) {
-        target += fade * trace * 0.75
-      }
-      if (distance <= radius && Math.abs(Math.abs(dx) - Math.abs(dy)) < spoke) {
-        target += fade * trace * 0.4
+    if (hasPulses) {
+      for (const pulse of pulses) {
+        const age = time - pulse.start
+        if (age < 0 || age > PULSE_DURATION) continue
+        const dx = dot.x - pulse.x
+        const dy = dot.y - pulse.y
+        const distance = Math.sqrt(dx * dx + dy * dy)
+        const radius = age * pulse.speed
+        const fade = 1 - age / PULSE_DURATION
+        const edge = 1 - Math.abs(distance - radius) / 12
+        if (edge > 0) target += edge * edge * fade * 1.9
       }
     }
 
@@ -91,13 +85,10 @@ function buildGrid(state, frame) {
   for (let row = 0; row < rows; row += 1) {
     const y = gap / 2 + row * gap
     for (let col = 0; col < cols; col += 1) {
-      const x = gap / 2 + col * gap
-      const trace = 0.5 + 0.5 * Math.sin(col * 1.7 + row * 2.3 + Math.sin(col * 0.7) * 1.5)
-      dots.push({ x, y, value: 0, trace })
+      dots.push({ x: gap / 2 + col * gap, y, value: 0 })
     }
   }
 
-  state.gap = gap
   state.dots = dots
   updateValues(state, frame, 1)
 }
@@ -133,7 +124,7 @@ export function createDotMatrixBackground() {
       state.onPointerDown = (event) => {
         if (event.button !== undefined && event.button !== 0) return
         if (state.pulses.length >= 6) state.pulses.shift()
-        const speed = Math.max(320, Math.min(560, Math.min(frame.width, frame.height) * 0.6))
+        const speed = Math.max(220, Math.min(360, Math.min(frame.width, frame.height) * 0.4))
         state.pulses.push({ x: event.clientX, y: event.clientY, start: frame.time, speed })
       }
       window.addEventListener('pointerdown', state.onPointerDown, { passive: true })
@@ -159,7 +150,7 @@ export function createDotMatrixBackground() {
         let x = dot.x
         let y = dot.y
         if (activePointer) {
-          pointerRepel(dot.x, dot.y, 140, 12, scratch)
+          pointerRepel(dot.x, dot.y, 110, 6, scratch)
           x += scratch.x
           y += scratch.y
         }
