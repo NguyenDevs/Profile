@@ -1,212 +1,242 @@
-const CHARSET = ' .,:;+*#%@'
+import { createBackgroundScene } from './backgroundRuntime.js'
+import { createSparkleSet } from './sparkle.js'
+import { noise2 } from './noise.js'
+import { pointer } from './pointer.js'
+
+const CHARSET = ' .:-=+*#%@'
+
+const STREAM_LAYERS = [
+  { share: 0.45, speed: [2, 4], trail: [13, 26], alpha: 0.48, primary: false, glow: false },
+  { share: 0.35, speed: [4.5, 7.5], trail: [8, 18], alpha: 0.75, primary: true, glow: false },
+  { share: 0.2, speed: [8, 12], trail: [5, 12], alpha: 1, primary: true, glow: true },
+]
+
+function randomBetween(range) {
+  return range[0] + Math.random() * (range[1] - range[0])
+}
+
+function buildAtlas(color, cell, dpr) {
+  const tileSize = Math.max(12, Math.ceil(cell * dpr))
+  const canvas = document.createElement('canvas')
+  canvas.width = tileSize * CHARSET.length
+  canvas.height = tileSize
+  const context = canvas.getContext('2d')
+  context.font = `${Math.round(tileSize * 0.72)}px "DM Mono", ui-monospace, monospace`
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.fillStyle = color
+  context.shadowColor = color
+  context.shadowBlur = tileSize * 0.1
+  for (let index = 0; index < CHARSET.length; index += 1) {
+    context.fillText(CHARSET[index], index * tileSize + tileSize / 2, tileSize / 2)
+  }
+  context.shadowBlur = 0
+  return { canvas, tileSize, count: CHARSET.length }
+}
+
+function drawGlyph(context, atlas, index, x, y, size, alpha) {
+  if (!atlas || alpha <= 0.002) return
+  context.globalAlpha = alpha
+  context.drawImage(
+    atlas.canvas,
+    index * atlas.tileSize,
+    0,
+    atlas.tileSize,
+    atlas.tileSize,
+    x,
+    y,
+    size,
+    size,
+  )
+}
+
+function buildAura(color) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 256
+  const context = canvas.getContext('2d')
+  const gradient = context.createRadialGradient(128, 128, 0, 128, 128, 128)
+  gradient.addColorStop(0, color)
+  gradient.addColorStop(0.32, color)
+  gradient.addColorStop(1, 'rgba(0, 0, 0, 0)')
+  context.fillStyle = gradient
+  context.fillRect(0, 0, 256, 256)
+  return canvas
+}
 
 export function createAsciiBackground() {
-  const canvas = document.createElement('canvas')
-  canvas.className = 'ascii-bg'
-  canvas.setAttribute('aria-hidden', 'true')
-  document.body.appendChild(canvas)
-  const context = canvas.getContext('2d')
-  const pointer = { x: -9999, y: -9999 }
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const overlay = document.createElement('div')
+  overlay.className = 'ascii-overlay'
+  overlay.setAttribute('aria-hidden', 'true')
+  document.body.appendChild(overlay)
 
-  let active = false
-  let motion = true
-  let intensity = 0.6
-  let color = '#c4b5fd'
-  let width = 0
-  let height = 0
-  let cell = 16
-  let frame = 0
-  let lastTime = 0
-  let elapsed = 0
-  let streams = []
+  return createBackgroundScene({
+    className: 'ascii-bg',
 
-  function makeStreams() {
-    const count = Math.max(6, Math.min(18, Math.round(width / 130)))
-    const columns = Math.ceil(width / cell)
-    streams = Array.from({ length: count }, () => {
-      const trail = 5 + Math.floor(Math.random() * 9)
+    create() {
       return {
+        sparkles: createSparkleSet(),
+        cell: 0,
+        atlasPrimary: null,
+        atlasSecondary: null,
+        streams: [],
+        aura: null,
+      }
+    },
+
+    onColor(state, frame) {
+      state.sparkles.build(frame.palette)
+      state.aura = buildAura(frame.palette.accent3)
+      if (state.cell) buildAtlases(state, frame)
+    },
+
+    resize(state, frame, info) {
+      const cell = Math.max(15, Math.round(frame.width / 84))
+      const changed = cell !== state.cell
+      state.cell = cell
+      buildAtlases(state, frame)
+      buildScanlines(state, frame)
+      buildVignette(state, frame)
+      if (changed || info.first || info.widthChanged) seedStreams(state, frame)
+    },
+
+    update(state, frame) {
+      for (const stream of state.streams) {
+        stream.y += stream.speed * frame.dt
+        if (stream.y - stream.trail * state.cell > frame.height) {
+          stream.y = -Math.random() * state.cell * 12
+          stream.x = Math.floor(Math.random() * stream.columns) * state.cell
+        }
+      }
+    },
+
+    render(state, frame) {
+      const { ctx, width, height, intensity } = frame
+      const cell = state.cell
+      if (!cell || !state.atlasPrimary) return
+      ctx.clearRect(0, 0, width, height)
+
+      const parallaxX = pointer.enabled ? -pointer.nx * 9 : 0
+      const parallaxY = pointer.enabled ? -pointer.ny * 6 : 0
+
+      if (pointer.enabled && state.aura) {
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.globalAlpha = (0.035 + intensity * 0.065) * pointer.presence
+        const size = Math.min(width, height) * 0.9
+        ctx.drawImage(state.aura, pointer.x - size / 2, pointer.y - size / 2, size, size)
+        ctx.globalCompositeOperation = 'source-over'
+        ctx.globalAlpha = 1
+      }
+
+      const columns = Math.ceil(width / cell)
+      const rows = Math.ceil(height / cell)
+      const time = frame.time
+      const scanRow = ((time * 0.06) % 1) * rows
+
+      for (let row = 0; row < rows; row += 1) {
+        const y = row * cell + parallaxY * 0.18
+        for (let column = 0; column < columns; column += 1) {
+          const noise = noise2(column * 0.1 + time * 0.1, row * 0.09 - time * 0.07)
+          const level = noise * 4
+          const contour = Math.abs(level - Math.round(level))
+          const scan = Math.exp(-Math.pow((row - scanRow) / 4.5, 2))
+          const tolerance = 0.065 + scan * 0.14
+          if (contour > tolerance) continue
+          const lift = 1 - contour / tolerance
+          const index = 1 + Math.min(4, Math.floor(lift * 4))
+          const x = column * cell + parallaxX
+          const atlas = (column + row) % 6 === 0 ? state.atlasSecondary : state.atlasPrimary
+          const alpha = (0.02 + lift * 0.16) * (0.4 + intensity * 0.9)
+          drawGlyph(ctx, atlas, index, x, y, cell, alpha)
+        }
+      }
+
+      for (const stream of state.streams) {
+        const atlas = stream.primary ? state.atlasPrimary : state.atlasSecondary
+        const x = stream.x + parallaxX * stream.depth
+        for (let index = 0; index < stream.trail; index += 1) {
+          const y = stream.y - index * cell + parallaxY * stream.depth
+          if (y < -cell || y > height) continue
+          const falloff = 1 - index / stream.trail
+          const glyphIndex = Math.min(CHARSET.length - 1, 2 + ((stream.seed + index * 3) % 8))
+          const alpha = Math.pow(falloff, 1.4) * (0.22 + intensity * 0.6) * stream.alpha
+          drawGlyph(ctx, atlas, glyphIndex, x, y, cell, alpha)
+          if (index === 0) {
+            const headAlpha = (0.5 + intensity * 0.6) * stream.alpha
+            const headIndex = Math.min(CHARSET.length - 1, 6 + (stream.seed % 4))
+            drawGlyph(ctx, atlas, headIndex, x, y, cell, headAlpha)
+            if (stream.glow) {
+              state.sparkles.drawBody(ctx, x + cell / 2, y + cell / 2, cell * 0.14, 0.24 + intensity * 0.3, true)
+            }
+          }
+        }
+      }
+
+      ctx.globalAlpha = 1
+      if (state.scanlines) {
+        ctx.fillStyle = state.scanlines
+        ctx.fillRect(0, 0, width, height)
+      }
+      if (state.vignette) {
+        ctx.fillStyle = state.vignette
+        ctx.fillRect(0, 0, width, height)
+      }
+    },
+  })
+}
+
+function buildAtlases(state, frame) {
+  state.atlasPrimary = buildAtlas(frame.palette.accent3, state.cell, frame.dpr)
+  state.atlasSecondary = buildAtlas(frame.palette.accent, state.cell, frame.dpr)
+}
+
+function seedStreams(state, frame) {
+  const cell = state.cell
+  const columns = Math.ceil(frame.width / cell)
+  const total = Math.round(Math.max(14, Math.min(36, frame.width / 58)))
+  const streams = []
+  for (const layer of STREAM_LAYERS) {
+    const count = Math.max(1, Math.round(total * layer.share))
+    for (let index = 0; index < count; index += 1) {
+      streams.push({
         x: Math.floor(Math.random() * columns) * cell,
-        y: Math.random() * height,
-        speed: cell * (0.18 + Math.random() * 0.55),
-        trail,
-        seed: Math.random() * 1000,
-      }
-    })
-  }
-
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    width = window.innerWidth
-    height = window.innerHeight
-    canvas.width = Math.floor(width * dpr)
-    canvas.height = Math.floor(height * dpr)
-    canvas.style.width = `${width}px`
-    canvas.style.height = `${height}px`
-    context.setTransform(dpr, 0, 0, dpr, 0, 0)
-    cell = Math.max(15, Math.round(width / 90))
-    makeStreams()
-  }
-
-  function drawAura() {
-    if (pointer.x < -1000) return
-    const aura = context.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 300)
-    aura.addColorStop(0, color)
-    aura.addColorStop(1, 'transparent')
-    context.globalAlpha = 0.04 + intensity * 0.06
-    context.fillStyle = aura
-    context.fillRect(0, 0, width, height)
-    context.globalAlpha = 1
-  }
-
-  function drawField() {
-    const columns = Math.ceil(width / cell)
-    const rows = Math.ceil(height / cell)
-    context.font = `${cell - 2}px "DM Mono", ui-monospace, monospace`
-    context.textBaseline = 'top'
-    context.fillStyle = color
-
-    for (let row = 0; row < rows; row += 1) {
-      for (let column = 0; column < columns; column += 1) {
-        const x = column * cell
-        const y = row * cell
-        const field =
-          Math.sin(column * 0.18 + elapsed) +
-          Math.cos(row * 0.22 - elapsed * 0.8) +
-          Math.sin((column + row) * 0.12 + elapsed * 0.5)
-        const distance = Math.hypot(x - pointer.x, y - pointer.y)
-        const boost = Math.max(0, 1 - distance / 220)
-        const value = Math.max(0, (field + 3) / 6) * (0.35 + intensity * 0.65) + boost * 0.5
-        if (value < 0.3) continue
-        const character = CHARSET[Math.min(CHARSET.length - 1, Math.floor(value * CHARSET.length))]
-        context.globalAlpha = Math.min(0.7, 0.05 + value * 0.38 * intensity + boost * 0.24)
-        context.fillText(character, x, y)
-      }
+        y: Math.random() * frame.height,
+        speed: cell * randomBetween(layer.speed),
+        trail: Math.round(randomBetween(layer.trail)),
+        alpha: layer.alpha,
+        primary: layer.primary,
+        glow: layer.glow && Math.random() < 0.6,
+        depth: 0.3 + Math.random() * 0.7,
+        seed: Math.floor(Math.random() * 1000),
+        columns,
+      })
     }
   }
+  state.streams = streams
+}
 
-  function drawStreams() {
-    context.font = `${cell - 2}px "DM Mono", ui-monospace, monospace`
-    context.textBaseline = 'top'
-    context.fillStyle = color
-    for (const stream of streams) {
-      for (let index = 0; index < stream.trail; index += 1) {
-        const y = stream.y - index * cell
-        if (y < -cell || y > height) continue
-        const charIndex = (Math.floor(stream.seed) + index * 5) % CHARSET.length
-        const character = CHARSET[Math.max(1, charIndex)]
-        const falloff = 1 - index / stream.trail
-        context.globalAlpha = falloff * (0.1 + intensity * 0.32)
-        context.fillText(character, stream.x, y)
-      }
-      if (stream.y >= 0 && stream.y <= height) {
-        context.globalAlpha = 0.42 + intensity * 0.32
-        context.fillText(CHARSET[CHARSET.length - 1], stream.x, stream.y)
-      }
-    }
-    context.globalAlpha = 1
-  }
+function buildScanlines(state, frame) {
+  const tile = document.createElement('canvas')
+  tile.width = 1
+  tile.height = 4
+  const context = tile.getContext('2d')
+  context.fillStyle = 'rgba(0, 0, 0, 0.055)'
+  context.fillRect(0, 3, 1, 1)
+  state.scanlines = frame.ctx.createPattern(tile, 'repeat')
+}
 
-  function drawOverlay() {
-    context.fillStyle = 'rgba(0, 0, 0, 0.06)'
-    for (let y = 0; y < height; y += 4) context.fillRect(0, y, width, 1)
-
-    const vignette = context.createRadialGradient(width / 2, height * 0.48, Math.min(width, height) * 0.25, width / 2, height * 0.48, Math.max(width, height) * 0.8)
-    vignette.addColorStop(0, 'transparent')
-    vignette.addColorStop(1, 'rgba(4, 4, 8, 0.66)')
-    context.fillStyle = vignette
-    context.fillRect(0, 0, width, height)
-  }
-
-  function draw() {
-    if (!width || !height) return
-    context.clearRect(0, 0, width, height)
-    drawAura()
-    drawField()
-    drawStreams()
-    drawOverlay()
-    context.globalAlpha = 1
-  }
-
-  function tick(now) {
-    if (!active) {
-      frame = 0
-      return
-    }
-    frame = requestAnimationFrame(tick)
-    if (document.hidden) return
-    if (now - lastTime < 66) return
-    lastTime = now
-    elapsed += 0.08
-    for (const stream of streams) {
-      stream.y += stream.speed
-      if (stream.y - stream.trail * cell > height) {
-        stream.y = -cell * Math.random() * 6
-        stream.x = Math.floor(Math.random() * Math.ceil(width / cell)) * cell
-      }
-    }
-    draw()
-  }
-
-  function cancelLoop() {
-    if (frame) cancelAnimationFrame(frame)
-    frame = 0
-  }
-
-  function syncLoop() {
-    if (!active) {
-      cancelLoop()
-      return
-    }
-    if (!motion || reducedMotion) {
-      cancelLoop()
-      draw()
-      return
-    }
-    if (!frame) {
-      lastTime = 0
-      frame = requestAnimationFrame(tick)
-    }
-  }
-
-  function onPointer(event) {
-    pointer.x = event.clientX
-    pointer.y = event.clientY
-  }
-
-  function onResize() {
-    if (!active) return
-    resize()
-    syncLoop()
-  }
-
-  function onVisibility() {
-    if (active && !document.hidden) syncLoop()
-  }
-
-  window.addEventListener('mousemove', onPointer)
-  window.addEventListener('resize', onResize)
-  document.addEventListener('visibilitychange', onVisibility)
-
-  return {
-    setActive(isActive, isMotion, nextIntensity, nextColor) {
-      active = isActive
-      motion = isMotion
-      intensity = nextIntensity
-      color = nextColor
-      canvas.classList.toggle('is-active', active)
-      if (active) {
-        resize()
-        syncLoop()
-      } else {
-        cancelLoop()
-        context.clearRect(0, 0, width, height)
-      }
-    },
-    setColor(nextColor) {
-      color = nextColor
-      if (active && (!motion || reducedMotion)) draw()
-    },
-  }
+function buildVignette(state, frame) {
+  const { ctx, width, height } = frame
+  if (!width || !height) return
+  const vignette = ctx.createRadialGradient(
+    width / 2,
+    height * 0.48,
+    Math.min(width, height) * 0.25,
+    width / 2,
+    height * 0.48,
+    Math.max(width, height) * 0.8,
+  )
+  vignette.addColorStop(0, 'rgba(4, 4, 8, 0)')
+  vignette.addColorStop(1, 'rgba(4, 4, 8, 0.58)')
+  state.vignette = vignette
 }
