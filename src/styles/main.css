@@ -312,7 +312,7 @@ body {
 
   .playlist-is-expanded .sidebar-section .cover {
     height: var(--cover-expand-h, 100%) !important;
-    transition: height 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
+    transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
   }
 
   .playlist-is-expanded .sidebar-section .profile,
@@ -354,7 +354,7 @@ body {
     border-radius: 0 !important;
     border: none !important;
     height: 180px !important;
-    transition: height 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
+    transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
   }
 
   .sidebar-section .profile,
@@ -388,14 +388,14 @@ body {
   object-fit: cover;
   object-position: center top;
   filter: brightness(0.5) saturate(1.4);
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s, filter 0.5s ease 0.1s;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s, filter 0.5s ease 0.1s;
   transform-origin: left top;
   will-change: transform;
 }
 .playlist-is-expanded .cover-img {
   transform: scale(1.22);
   filter: brightness(0.9) saturate(1.6);
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s, filter 0.4s ease 0.1s;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s, filter 0.4s ease 0.1s;
 }
 .cover-overlay {
   position: absolute;
