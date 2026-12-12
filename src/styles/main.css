@@ -306,17 +306,17 @@ body {
     overflow: hidden;
     flex: 1;
     box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, padding-bottom 0.4s ease;
     contain: layout style;
   }
 
+  .playlist-is-expanded .sidebar-section {
+    padding-bottom: 0;
+  }
+
   .playlist-is-expanded .sidebar-section .cover {
-    position: absolute;
-    inset: 0;
     height: 100% !important;
-    margin: 0 !important;
-    border: none !important;
-    border-radius: 0 !important;
+    border-bottom: none !important;
     z-index: 2;
   }
 
@@ -417,6 +417,7 @@ body {
   margin-top: -56px;
   position: relative;
   container-type: inline-size;
+  transition: opacity 0.35s ease;
 }
 .avatar-wrap {
   position: relative;
@@ -529,6 +530,7 @@ body {
   gap: 10px;
   margin: 24px 24px 0;
   flex-wrap: wrap;
+  transition: opacity 0.35s ease;
 }
 .social-btn {
   display: flex;
