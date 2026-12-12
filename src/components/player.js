@@ -8,6 +8,7 @@ let playlist = FALLBACK_PLAYLIST;
 let currentTrackIndex = 0;
 let isManuallyPaused = localStorage.getItem(STORAGE_KEYS.paused) === 'true';
 let lastVolume = parseFloat(localStorage.getItem(STORAGE_KEYS.volume)) || DEFAULT_VOLUME;
+let lastSavedPaused = isManuallyPaused;
 let autoCollapseTimer = null;
 const elements = {};
 
@@ -16,6 +17,7 @@ export function getMedia() {
 }
 
 export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
+  if (media) return;
   if (!document.getElementById('bg-music')) return;
 
   media = new YouTubeMedia();
@@ -46,6 +48,8 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
   });
 
   media.addEventListener('ended', nextTrack);
+  media.addEventListener('play', updateUI);
+  media.addEventListener('pause', updateUI);
   media.addEventListener('error', () => {
     console.warn('[Music] Error loading track, skipping to next');
     if (currentTrackIndex < playlist.length - 1) nextTrack();
@@ -77,6 +81,7 @@ function cacheDuplicateEls() {
   elements.trackNames = document.querySelectorAll('#player-track-name');
   elements.volSliders = document.querySelectorAll('#player-volume');
   elements.volIcons = document.querySelectorAll('#vol-icon');
+  elements.playPauseBtns = document.querySelectorAll('#player-play-pause');
 }
 
 export function syncPlayerElements(isInitialLoad) {
@@ -222,7 +227,10 @@ export function updateUI() {
   if (!music) return;
 
   const isPaused = music.paused;
-  localStorage.setItem(STORAGE_KEYS.paused, isPaused);
+  if (isPaused !== lastSavedPaused) {
+    localStorage.setItem(STORAGE_KEYS.paused, isPaused);
+    lastSavedPaused = isPaused;
+  }
 
   if (elements.btn) {
     if (isPaused) {
@@ -246,7 +254,7 @@ export function updateUI() {
     }
   }
 
-  document.querySelectorAll('#player-play-pause').forEach(btn => {
+  (elements.playPauseBtns || document.querySelectorAll('#player-play-pause')).forEach(btn => {
     const playIcon = btn.querySelector('.icon-play');
     const pauseIcon = btn.querySelector('.icon-pause');
     if (isPaused) {
@@ -271,7 +279,7 @@ export function updateUI() {
 
   const vol = music.volume;
   elements.volSliders.forEach(slider => { slider.value = vol; });
-  if (vol !== elements.volIcons[0]?.dataset.lastVol) {
+  if (String(vol) !== elements.volIcons[0]?.dataset.lastVol) {
     elements.volIcons.forEach(icon => {
       icon.dataset.lastVol = vol;
       if (vol === 0) {
