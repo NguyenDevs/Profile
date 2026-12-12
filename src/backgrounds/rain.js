@@ -1,4 +1,4 @@
-import { createBackgroundScene } from './backgroundRuntime.js'
+import { createBackgroundScene } from './runtime.js'
 import { pointer } from './pointer.js'
 
 const SPRITE_DEFS = [

@@ -1,4 +1,4 @@
-import { createBackgroundScene } from './backgroundRuntime.js'
+import { createBackgroundScene } from './runtime.js'
 import { createSparkleSet } from './sparkle.js'
 import { pointer, pointerRepel } from './pointer.js'
 

@@ -1,5 +1,5 @@
-import { createBackgroundScene } from './backgroundRuntime.js'
-import { hexToRgb } from './settings.js'
+import { createBackgroundScene } from './runtime.js'
+import { hexToRgb } from '../app/settings.js'
 import { getNoiseTile, sampleNoiseTile } from './noise.js'
 import { pointer, pointerRepel } from './pointer.js'
 

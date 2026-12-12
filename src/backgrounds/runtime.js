@@ -48,8 +48,9 @@ export function createBackgroundScene(config) {
   let paletteKey = ''
 
   function applySize() {
-    const width = Math.max(1, Math.round(window.innerWidth))
-    const height = Math.max(1, Math.round(window.innerHeight))
+    const rect = canvas.getBoundingClientRect()
+    const width = Math.max(1, Math.round(rect.width || window.innerWidth))
+    const height = Math.max(1, Math.round(rect.height || window.innerHeight))
     const dpr = Math.min(window.devicePixelRatio || 1, dprCap())
     if (width === size.width && height === size.height && dpr === size.dpr) return null
     const info = {
@@ -66,8 +67,6 @@ export function createBackgroundScene(config) {
     size.dpr = dpr
     canvas.width = Math.round(width * dpr)
     canvas.height = Math.round(height * dpr)
-    canvas.style.width = `${width}px`
-    canvas.style.height = `${height}px`
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
     frame.width = width
     frame.height = height

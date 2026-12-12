@@ -1,4 +1,4 @@
-import { hexToRgb } from './settings.js'
+import { hexToRgb } from '../app/settings.js'
 
 const GLOW_SIZE = 64
 const CORE_SIZE = 16

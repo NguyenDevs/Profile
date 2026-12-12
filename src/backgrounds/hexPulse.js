@@ -1,5 +1,5 @@
-import { createBackgroundScene } from './backgroundRuntime.js'
-import { hexToRgb } from './settings.js'
+import { createBackgroundScene } from './runtime.js'
+import { hexToRgb } from '../app/settings.js'
 
 const RADIUS = 22
 const STEP_X = RADIUS * Math.sqrt(3)

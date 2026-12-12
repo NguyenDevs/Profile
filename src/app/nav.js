@@ -1,4 +1,4 @@
-import { all } from './dom.js'
+import { all } from '../utils/dom.js'
 
 export function initNavigation() {
   const nav = document.getElementById('bottom-nav')
