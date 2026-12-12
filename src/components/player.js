@@ -72,6 +72,12 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
 
   const savedVol = localStorage.getItem(STORAGE_KEYS.volume);
   media.volume = (savedVol !== null) ? parseFloat(savedVol) : DEFAULT_VOLUME;
+
+  window.addEventListener('resize', () => {
+    if (!document.body.classList.contains('playlist-is-expanded')) return;
+    const section = document.querySelector('.sidebar-section');
+    if (section) section.style.setProperty('--cover-expand-h', `${Math.round(section.clientHeight)}px`);
+  });
 }
 
 function cacheDuplicateEls() {
@@ -409,6 +415,21 @@ function handleGlobalClick(e) {
     const pc = playerEl.closest('.player-container');
     const playlist = pc?.querySelector('#player-playlist');
     if (playlist) {
+      const willExpand = !playlist.classList.contains('expanded');
+      const section = document.querySelector('.sidebar-section');
+      if (willExpand && section) {
+        const html = document.documentElement;
+        html.classList.add('measuring');
+        playlist.classList.add('expanded');
+        document.body.classList.add('playlist-is-expanded');
+        const target = Math.round(section.clientHeight);
+        playlist.classList.remove('expanded');
+        document.body.classList.remove('playlist-is-expanded');
+        void section.offsetHeight;
+        section.style.setProperty('--cover-expand-h', `${target}px`);
+        html.classList.remove('measuring');
+        void section.offsetHeight;
+      }
       playlist.classList.toggle('expanded');
       document.body.classList.toggle('playlist-is-expanded');
       if (playlist.classList.contains('expanded') ||
