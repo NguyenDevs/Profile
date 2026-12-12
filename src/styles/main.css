@@ -302,28 +302,26 @@ body {
     -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 24px;
+    padding-top: 180px;
     padding-bottom: 20px;
     overflow: hidden;
     flex: 1;
     box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, padding-bottom 0.4s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     contain: layout style;
-  }
-
-  .playlist-is-expanded .sidebar-section {
-    padding-bottom: 0;
   }
 
   .playlist-is-expanded .sidebar-section .cover {
     height: 100% !important;
-    border-bottom: none !important;
-    z-index: 2;
+    transition: height 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.35s;
   }
 
   .playlist-is-expanded .sidebar-section .profile,
   .playlist-is-expanded .sidebar-section .socials {
     opacity: 0 !important;
+    transform: translateY(40px);
     pointer-events: none;
+    transition: opacity 0.35s ease 0s, transform 0.35s ease 0s;
   }
 
   .main-content {
@@ -348,12 +346,21 @@ body {
     border-radius: 10px;
   }
 
-  .cover {
+  .sidebar-section .cover {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
     margin: 0 !important;
     border-radius: 0 !important;
     border: none !important;
-    border-bottom: 1px solid var(--border) !important;
     height: 180px !important;
+    transition: height 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0s;
+  }
+
+  .sidebar-section .profile,
+  .sidebar-section .socials {
+    transition: opacity 0.35s ease 0.6s, transform 0.35s ease 0.6s;
   }
   
   .profile { padding: 0 20px !important; }
@@ -376,16 +383,16 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: center top;
   filter: brightness(0.5) saturate(1.4);
-  transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1), filter 0.5s ease;
-  transform-origin: left center;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0s, filter 0.5s ease 0s;
+  transform-origin: center top;
   will-change: transform;
 }
 .playlist-is-expanded .cover-img {
-  transform: scale(1.58) translateY(30px);
-  transform-origin: left center;
+  transform: scale(1.06);
   filter: brightness(0.9) saturate(1.6);
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.35s, filter 0.5s ease 0.35s;
 }
 .cover-overlay {
   position: absolute;
