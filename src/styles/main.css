@@ -1161,6 +1161,17 @@ body {
   pointer-events: auto;
 }
 
+/* Desktop: cap expansion by viewport height so it scales across screen sizes */
+@media (min-width: 1025px) {
+  .sidebar-wrapper .player-playlist.expanded {
+    max-height: min(300px, 45vh);
+  }
+
+  .sidebar-wrapper .player-playlist .playlist-inner {
+    max-height: min(250px, calc(45vh - 16px));
+  }
+}
+
 .player-btn {
   background: none;
   border: none;
