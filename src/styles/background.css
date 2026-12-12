@@ -106,6 +106,25 @@ body[data-bg="ascii"] .ascii-overlay {
   display: block;
 }
 
+@media (max-width: 1024px) {
+  .ascii-bg,
+  .ascii-overlay,
+  .network-bg,
+  .flow-bg,
+  .stars-bg,
+  .waves-bg,
+  .rain-bg,
+  .topo-bg,
+  .hexpulse-bg,
+  .dotmatrix-bg,
+  .grid-bg,
+  .gradient-bg,
+  .gradient-bg::after {
+    height: 100vh;
+    height: 100lvh;
+  }
+}
+
 .settings-ui {
   position: fixed;
   top: 18px;
