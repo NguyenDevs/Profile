@@ -1,12 +1,9 @@
 import { fetchPlaylist } from '../services/musicApi.js'
 import { syncMusicPlayerMode } from '../app/playerMode.js'
-import {
-  FALLBACK_PLAYLIST,
-  DEFAULT_TRACK_FILE,
-  DEFAULT_VOLUME,
-  STORAGE_KEYS,
-} from '../config/player.js'
+import { FALLBACK_PLAYLIST, DEFAULT_VOLUME, STORAGE_KEYS } from '../config/player.js'
+import { YouTubeMedia, parseYouTubeUrl } from './youtubeEngine.js'
 
+let media = null;
 let playlist = FALLBACK_PLAYLIST;
 let currentTrackIndex = 0;
 let isManuallyPaused = localStorage.getItem(STORAGE_KEYS.paused) === 'true';
@@ -14,9 +11,15 @@ let lastVolume = parseFloat(localStorage.getItem(STORAGE_KEYS.volume)) || DEFAUL
 let autoCollapseTimer = null;
 const elements = {};
 
+export function getMedia() {
+  return media;
+}
+
 export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
-  const music = document.getElementById('bg-music');
-  if (!music) return;
+  if (!document.getElementById('bg-music')) return;
+
+  media = new YouTubeMedia();
+  elements.music = media;
 
   syncPlayerElements(true);
 
@@ -29,21 +32,21 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
   document.addEventListener('input', handleGlobalInput);
   
   let lastTimeupdate = 0;
-  music.addEventListener('timeupdate', () => {
+  media.addEventListener('timeupdate', () => {
     if (!elements.progressBars.length) cacheDuplicateEls();
     const now = performance.now();
     if (now - lastTimeupdate < 200) return;
     lastTimeupdate = now;
     updateUI();
-    localStorage.setItem(STORAGE_KEYS.currentTime, music.currentTime);
+    localStorage.setItem(STORAGE_KEYS.currentTime, media.currentTime);
   });
 
-  music.addEventListener('loadedmetadata', () => {
-    if (elements.dDuration) elements.dDuration.textContent = formatTime(music.duration);
+  media.addEventListener('loadedmetadata', () => {
+    if (elements.dDuration) elements.dDuration.textContent = formatTime(media.duration);
   });
 
-  music.addEventListener('ended', nextTrack);
-  music.addEventListener('error', () => {
+  media.addEventListener('ended', nextTrack);
+  media.addEventListener('error', () => {
     console.warn('[Music] Error loading track, skipping to next');
     if (currentTrackIndex < playlist.length - 1) nextTrack();
   });
@@ -54,7 +57,7 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
       window.removeEventListener('touchstart', tryAutoPlay);
       return;
     }
-    music.play().then(() => {
+    media.play().then(() => {
       updateUI();
       window.removeEventListener('click', tryAutoPlay);
       window.removeEventListener('touchstart', tryAutoPlay);
@@ -64,7 +67,7 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
   window.addEventListener('touchstart', tryAutoPlay);
 
   const savedVol = localStorage.getItem(STORAGE_KEYS.volume);
-  music.volume = (savedVol !== null) ? parseFloat(savedVol) : DEFAULT_VOLUME;
+  media.volume = (savedVol !== null) ? parseFloat(savedVol) : DEFAULT_VOLUME;
 }
 
 function cacheDuplicateEls() {
@@ -77,7 +80,7 @@ function cacheDuplicateEls() {
 }
 
 export function syncPlayerElements(isInitialLoad) {
-  elements.music = document.getElementById('bg-music');
+  elements.music = media || document.getElementById('bg-music');
   elements.btn = document.getElementById('music-btn');
   elements.mobilePlayer = document.getElementById('mobile-music-player');
   elements.mPlayPauseBtn = document.getElementById('mobile-play-pause');
@@ -151,38 +154,21 @@ function setupPlaylist(isInitialLoad) {
     });
   }
 
-  const hasSource = music.src && music.src !== '' && music.src !== window.location.href;
+  const hasSource = music.src && music.src !== '';
   if (isInitialLoad || !hasSource) {
     const savedTrack = localStorage.getItem(STORAGE_KEYS.trackIndex);
-    const savedFile = localStorage.getItem(STORAGE_KEYS.trackFile);
-    if (savedFile !== null) {
-      const fileIndex = playlist.findIndex(t => t.file === savedFile);
-      if (fileIndex !== -1) {
-        currentTrackIndex = fileIndex;
-      } else if (savedTrack !== null) {
-        currentTrackIndex = parseInt(savedTrack, 10);
-        if (currentTrackIndex >= playlist.length) currentTrackIndex = 0;
-      }
-    } else if (savedTrack !== null) {
-      currentTrackIndex = parseInt(savedTrack, 10);
-      if (currentTrackIndex >= playlist.length) currentTrackIndex = 0;
-    } else {
-      const defaultIndex = playlist.findIndex(t => t.file === DEFAULT_TRACK_FILE);
-      currentTrackIndex = defaultIndex !== -1 ? defaultIndex : 0;
-    }
+    const savedUrl = localStorage.getItem(STORAGE_KEYS.trackUrl);
+    let index = savedUrl ? playlist.findIndex(t => t.url === savedUrl) : -1;
+    if (index < 0 && savedTrack !== null) index = parseInt(savedTrack, 10);
+    if (!(index >= 0 && index < playlist.length)) index = 0;
+    currentTrackIndex = index;
     loadTrack(currentTrackIndex);
 
     const savedTime = localStorage.getItem(STORAGE_KEYS.currentTime);
-    if (savedTime !== null) {
+    if (savedTime !== null && playlist[currentTrackIndex]) {
       music.currentTime = parseFloat(savedTime);
     }
   } else {
-    const currentFile = music.src.split('/').pop();
-    playlist.forEach((track, idx) => {
-      if (decodeURIComponent(currentFile) === track.file) {
-        currentTrackIndex = idx;
-      }
-    });
     const track = playlist[currentTrackIndex];
     if (track && elements.dTrackName) {
       elements.dTrackName.textContent = `${track.name} — ${track.artist}`;
@@ -204,12 +190,13 @@ function loadTrack(index) {
   localStorage.setItem(STORAGE_KEYS.trackIndex, index);
   const track = playlist[index];
   if (!track) return;
-  localStorage.setItem(STORAGE_KEYS.trackFile, track.file);
+  localStorage.setItem(STORAGE_KEYS.trackUrl, track.url);
 
-  const newSrc = `/assets/music/${track.file}`;
-  const currentFile = music.src.split('/').pop();
-  if (decodeURIComponent(currentFile) !== track.file || music.error) {
-    music.src = newSrc;
+  const id = parseYouTubeUrl(track.url);
+  if (!id) return;
+  if (music.src !== `yt:${id}` || music.error) {
+    music.error = null;
+    music.src = track.url;
   }
 
   document.querySelectorAll('#player-track-name').forEach(el => { el.textContent = `${track.name} — ${track.artist}`; });

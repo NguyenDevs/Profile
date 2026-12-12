@@ -1,7 +1,7 @@
 import { fetchTikTokStats } from '../services/tiktokApi.js'
 import { initProjectSlider } from './projectSlider.js'
 import { updateNavActiveState } from './nav.js'
-import { syncPlayerElements, updateUI } from '../components/player.js'
+import { syncPlayerElements, updateUI, getMedia } from '../components/player.js'
 import { STORAGE_KEYS } from '../config/player.js'
 
 const CONTENT_SELECTORS = ['.wrapper', '.projects-container', '.coming-soon']
@@ -101,7 +101,7 @@ export function initRouting() {
   )
 
   document.addEventListener('forceMusicPlay', (event) => {
-    const music = document.getElementById('bg-music')
+    const music = getMedia()
     if (music && event.detail.wasPlaying && music.paused) {
       music.play().catch(() => {})
     }
@@ -116,7 +116,7 @@ export function loadPage(url, push) {
   currentFetchController = new AbortController()
   isTransitioning = true
 
-  const music = document.getElementById('bg-music')
+  const music = getMedia()
   const wasPlaying = music ? !music.paused : false
   saveMusicState(music)
 
