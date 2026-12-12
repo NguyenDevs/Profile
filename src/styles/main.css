@@ -313,7 +313,7 @@ body {
   .playlist-is-expanded .sidebar-section .cover {
     height: var(--cover-expand-h, 100%) !important;
     --cover-fade: 0px;
-    transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s, --cover-fade 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+    transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s, --cover-fade 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.6s;
   }
 
   .playlist-is-expanded .sidebar-section .profile,
@@ -355,7 +355,7 @@ body {
     border-radius: 0 !important;
     border: none !important;
     height: 180px !important;
-    transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s, --cover-fade 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+    transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s, --cover-fade 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0s;
   }
 
   .sidebar-section .profile,
@@ -946,6 +946,14 @@ html.measuring .sidebar-wrapper * {
     overflow: hidden;
   }
   .sidebar-section { position: relative !important; }
+
+  /* Clip drop-shadow only on the inner-facing edges (gap between cards) */
+  .sidebar-wrapper .sidebar-section {
+    clip-path: inset(-90px -90px 0 -90px);
+  }
+  .sidebar-wrapper .player-container {
+    clip-path: inset(0 -90px -90px -90px);
+  }
 }
 
 @media (min-width: 1025px) and (max-width: 1150px) {
