@@ -6,6 +6,7 @@ const STEP_X = RADIUS * Math.sqrt(3)
 const STEP_Y = RADIUS * 1.5
 const LEVELS = 32
 const CLICK_DURATION = 2.4
+const MUSIC_INTERVAL = 1.75
 
 function rgba(hex, alpha) {
   const { r, g, b } = hexToRgb(hex)
@@ -86,6 +87,45 @@ function updateValues(state, frame, dt) {
   }
 }
 
+function visibleCenter(element) {
+  if (!element) return null
+  const rect = element.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return null
+  const style = getComputedStyle(element)
+  if (style.visibility === 'hidden' || style.opacity === '0') return null
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+}
+
+function updateMusicPulse(state, frame) {
+  state.musicTimer -= frame.dt
+  if (state.musicTimer > 0) return
+  state.musicTimer = MUSIC_INTERVAL
+
+  const button = document.getElementById('music-btn')
+  if (!button || !button.classList.contains('playing')) return
+
+  let center = null
+  const player = document.getElementById('mobile-music-player')
+  if (player && player.classList.contains('expanded')) {
+    for (const candidate of player.querySelectorAll('.play-pause')) {
+      center = visibleCenter(candidate)
+      if (center) break
+    }
+  }
+
+  if (!center) center = visibleCenter(button)
+  if (!center) {
+    for (const candidate of document.querySelectorAll('.play-pause')) {
+      center = visibleCenter(candidate)
+      if (center) break
+    }
+  }
+
+  if (!center) return
+  if (state.clickPulses.length >= 6) state.clickPulses.shift()
+  state.clickPulses.push({ x: center.x, y: center.y, start: frame.time })
+}
+
 function buildBaseGrid(state, frame) {
   const { width, height, dpr } = frame
   if (!width || !height || !state.palette.length) return
@@ -148,6 +188,7 @@ export function createHexPulseBackground() {
         baseCanvas: null,
         clickPulses: [],
         onPointerDown: null,
+        musicTimer: MUSIC_INTERVAL,
       }
     },
 
@@ -161,11 +202,13 @@ export function createHexPulseBackground() {
     },
 
     update(state, frame) {
+      updateMusicPulse(state, frame)
       updateValues(state, frame, frame.dt)
     },
 
     activate(state, frame) {
       if (state.onPointerDown) return
+      state.musicTimer = MUSIC_INTERVAL
       state.onPointerDown = (event) => {
         if (event.button !== undefined && event.button !== 0) return
         if (state.clickPulses.length >= 6) state.clickPulses.shift()
