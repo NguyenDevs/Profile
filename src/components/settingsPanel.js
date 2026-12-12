@@ -246,6 +246,7 @@ export function initSettingsPanel({ settings, onChange }) {
 
   function setOpen(open) {
     root.classList.toggle('is-open', open)
+    document.body.classList.toggle('settings-open', open)
     toggle.setAttribute('aria-expanded', String(open))
     panel.setAttribute('aria-hidden', String(!open))
     if (!open) controls.closeDropdown()
