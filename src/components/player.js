@@ -1,5 +1,5 @@
 import { fetchPlaylist } from '../services/musicApi.js'
-import { syncMusicPlayerMode } from '../core/playerMode.js'
+import { syncMusicPlayerMode } from '../app/playerMode.js'
 import {
   FALLBACK_PLAYLIST,
   DEFAULT_TRACK_FILE,
