@@ -312,7 +312,8 @@ body {
 
   .playlist-is-expanded .sidebar-section .cover {
     height: var(--cover-expand-h, 100%) !important;
-    transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+    --cover-fade: 0px;
+    transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s, --cover-fade 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
   }
 
   .playlist-is-expanded .sidebar-section .profile,
@@ -354,7 +355,7 @@ body {
     border-radius: 0 !important;
     border: none !important;
     height: 180px !important;
-    transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+    transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s, --cover-fade 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
   }
 
   .sidebar-section .profile,
@@ -373,6 +374,11 @@ body {
 }
 
 /* Cover */
+@property --cover-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 48px;
+}
 .cover {
   position: relative;
   height: 220px;
@@ -380,7 +386,10 @@ body {
   margin: 12px 12px 0;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  --cover-fade: 48px;
+  transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1), --cover-fade 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--cover-fade)), rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--cover-fade)), rgba(0, 0, 0, 0) 100%);
 }
 .cover-img {
   width: 100%;
