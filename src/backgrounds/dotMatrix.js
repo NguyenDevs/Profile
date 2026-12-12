@@ -94,7 +94,7 @@ function visibleCenter(element) {
 function updateMusicPulse(state, frame) {
   state.musicTimer -= frame.dt
   if (state.musicTimer > 0) return
-  state.musicTimer = 1
+  state.musicTimer = 1.5
 
   const button = document.getElementById('music-btn')
   if (!button || !button.classList.contains('playing')) return
@@ -148,7 +148,7 @@ export function createDotMatrixBackground() {
         pulses: [],
         scratch: { x: 0, y: 0 },
         onPointerDown: null,
-        musicTimer: 1,
+        musicTimer: 1.5,
       }
     },
 
@@ -167,7 +167,7 @@ export function createDotMatrixBackground() {
 
     activate(state, frame) {
       if (state.onPointerDown) return
-      state.musicTimer = 1
+      state.musicTimer = 1.5
       state.onPointerDown = (event) => {
         if (event.button !== undefined && event.button !== 0) return
         spawnPulse(state, frame, event.clientX, event.clientY)
