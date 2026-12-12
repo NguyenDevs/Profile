@@ -61,11 +61,11 @@ export class YouTubeMedia extends EventTarget {
   _startTimer() {
     if (this._timer) return
     this._timer = setInterval(() => {
-      if (!this._player || typeof this._player.getCurrentTime !== 'function') return
+      if (document.hidden || !this._player || typeof this._player.getCurrentTime !== 'function') return
       this._current = this._player.getCurrentTime() || 0
       this._duration = this._player.getDuration() || 0
       this._emit('timeupdate')
-    }, 300)
+    }, 500)
   }
 
   _stopTimer() {
@@ -89,6 +89,11 @@ export class YouTubeMedia extends EventTarget {
               onReady: () => {
                 this._ready = true
                 this._player.setVolume(Math.round(this._volume * 100))
+                try {
+                  this._player.setPlaybackQualityRange('tiny', 'tiny')
+                } catch {
+                  // quality API unavailable
+                }
                 if (this._pendingPlay) {
                   this._pendingPlay = false
                   this._player.playVideo()
@@ -167,6 +172,7 @@ export class YouTubeMedia extends EventTarget {
   }
 
   play() {
+    this._paused = false
     this._pendingPlay = true
     if (this._player && this._ready) {
       this._pendingPlay = false
@@ -178,6 +184,7 @@ export class YouTubeMedia extends EventTarget {
   }
 
   pause() {
+    this._paused = true
     this._pendingPlay = false
     if (this._player && this._player.pauseVideo) this._player.pauseVideo()
   }

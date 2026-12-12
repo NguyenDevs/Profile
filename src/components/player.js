@@ -8,6 +8,7 @@ let playlist = FALLBACK_PLAYLIST;
 let currentTrackIndex = 0;
 let isManuallyPaused = localStorage.getItem(STORAGE_KEYS.paused) === 'true';
 let lastVolume = parseFloat(localStorage.getItem(STORAGE_KEYS.volume)) || DEFAULT_VOLUME;
+let lastSavedPaused = isManuallyPaused;
 let autoCollapseTimer = null;
 const elements = {};
 
@@ -16,6 +17,7 @@ export function getMedia() {
 }
 
 export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
+  if (media) return;
   if (!document.getElementById('bg-music')) return;
 
   media = new YouTubeMedia();
@@ -46,6 +48,8 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
   });
 
   media.addEventListener('ended', nextTrack);
+  media.addEventListener('play', updateUI);
+  media.addEventListener('pause', updateUI);
   media.addEventListener('error', () => {
     console.warn('[Music] Error loading track, skipping to next');
     if (currentTrackIndex < playlist.length - 1) nextTrack();
@@ -68,6 +72,12 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
 
   const savedVol = localStorage.getItem(STORAGE_KEYS.volume);
   media.volume = (savedVol !== null) ? parseFloat(savedVol) : DEFAULT_VOLUME;
+
+  window.addEventListener('resize', () => {
+    if (!document.body.classList.contains('playlist-is-expanded')) return;
+    const section = document.querySelector('.sidebar-section');
+    if (section) section.style.setProperty('--cover-expand-h', `${Math.round(section.clientHeight)}px`);
+  });
 }
 
 function cacheDuplicateEls() {
@@ -77,6 +87,7 @@ function cacheDuplicateEls() {
   elements.trackNames = document.querySelectorAll('#player-track-name');
   elements.volSliders = document.querySelectorAll('#player-volume');
   elements.volIcons = document.querySelectorAll('#vol-icon');
+  elements.playPauseBtns = document.querySelectorAll('#player-play-pause');
 }
 
 export function syncPlayerElements(isInitialLoad) {
@@ -222,7 +233,10 @@ export function updateUI() {
   if (!music) return;
 
   const isPaused = music.paused;
-  localStorage.setItem(STORAGE_KEYS.paused, isPaused);
+  if (isPaused !== lastSavedPaused) {
+    localStorage.setItem(STORAGE_KEYS.paused, isPaused);
+    lastSavedPaused = isPaused;
+  }
 
   if (elements.btn) {
     if (isPaused) {
@@ -246,7 +260,7 @@ export function updateUI() {
     }
   }
 
-  document.querySelectorAll('#player-play-pause').forEach(btn => {
+  (elements.playPauseBtns || document.querySelectorAll('#player-play-pause')).forEach(btn => {
     const playIcon = btn.querySelector('.icon-play');
     const pauseIcon = btn.querySelector('.icon-pause');
     if (isPaused) {
@@ -271,7 +285,7 @@ export function updateUI() {
 
   const vol = music.volume;
   elements.volSliders.forEach(slider => { slider.value = vol; });
-  if (vol !== elements.volIcons[0]?.dataset.lastVol) {
+  if (String(vol) !== elements.volIcons[0]?.dataset.lastVol) {
     elements.volIcons.forEach(icon => {
       icon.dataset.lastVol = vol;
       if (vol === 0) {
@@ -401,6 +415,21 @@ function handleGlobalClick(e) {
     const pc = playerEl.closest('.player-container');
     const playlist = pc?.querySelector('#player-playlist');
     if (playlist) {
+      const willExpand = !playlist.classList.contains('expanded');
+      const section = document.querySelector('.sidebar-section');
+      if (willExpand && section) {
+        const html = document.documentElement;
+        html.classList.add('measuring');
+        playlist.classList.add('expanded');
+        document.body.classList.add('playlist-is-expanded');
+        const target = Math.round(section.clientHeight);
+        playlist.classList.remove('expanded');
+        document.body.classList.remove('playlist-is-expanded');
+        void section.offsetHeight;
+        section.style.setProperty('--cover-expand-h', `${target}px`);
+        html.classList.remove('measuring');
+        void section.offsetHeight;
+      }
       playlist.classList.toggle('expanded');
       document.body.classList.toggle('playlist-is-expanded');
       if (playlist.classList.contains('expanded') ||

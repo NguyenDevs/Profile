@@ -96,11 +96,22 @@ html {
   transform: translateY(6px);
 }
 
-body.loaded .wrapper,
+body.loaded .wrapper {
+  opacity: 1;
+  transform: translateY(0) translateX(var(--wrap-shift, 0px));
+  transition: opacity var(--page-enter) var(--ease), transform var(--page-enter) var(--ease);
+}
+
 body.loaded .projects-container {
   opacity: 1;
   transform: translateY(0);
   transition: opacity var(--page-enter) var(--ease), transform var(--page-enter) var(--ease);
+}
+
+@media (min-width: 1025px) {
+  body.settings-open {
+    --wrap-shift: 155px;
+  }
 }
 
 @media (min-width: 1025px) {
