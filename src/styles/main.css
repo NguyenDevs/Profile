@@ -302,7 +302,6 @@ body {
     -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 24px;
-    padding-top: 180px;
     padding-bottom: 20px;
     overflow: hidden;
     flex: 1;
@@ -312,7 +311,7 @@ body {
   }
 
   .playlist-is-expanded .sidebar-section .cover {
-    height: 100% !important;
+    height: var(--cover-expand-h, 100%) !important;
     transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.2s;
   }
 
@@ -361,6 +360,10 @@ body {
   .sidebar-section .profile,
   .sidebar-section .socials {
     transition: opacity 0.35s ease 0.45s, transform 0.35s ease 0.45s;
+  }
+
+  .sidebar-section .profile {
+    margin-top: 124px;
   }
   
   .profile { padding: 0 20px !important; }
@@ -919,6 +922,11 @@ body {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+html.measuring .sidebar-wrapper,
+html.measuring .sidebar-wrapper * {
+  transition: none !important;
 }
 
 @media (min-width: 1025px) {
