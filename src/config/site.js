@@ -1,2 +1,1 @@
 export const MOBILE_BREAKPOINT = 768
-export const DESKTOP_BREAKPOINT = 1025
