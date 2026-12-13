@@ -1,24 +1,24 @@
 :root {
-  --bg: #060608;
-  --surface: rgba(18, 17, 24, 0.72);
-  --surface-hover: rgba(28, 26, 36, 0.9);
+  --bg: #06060a;
+  --surface: rgba(20, 20, 30, 0.55);
+  --surface-hover: rgba(30, 30, 44, 0.7);
   --border: rgba(255, 255, 255, 0.1);
-  --border-hover: rgba(167, 139, 250, 0.65);
+  --border-hover: rgba(167, 139, 250, 0.55);
   --accent: #a78bfa;
   --accent2: #7c3aed;
   --accent3: #c4b5fd;
-  --text: #f7f6fa;
-  --muted: rgba(247, 246, 250, 0.5);
-  --radius: 12px;
-  --radius-sm: 9px;
-  --glow: 0 0 0 1px rgba(255, 255, 255, 0.06);
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --page-enter: 0.5s;
+  --text: #f4f2fb;
+  --muted: rgba(244, 242, 251, 0.52);
+  --radius: 22px;
+  --radius-sm: 14px;
+  --glow: 0 0 44px rgba(124, 58, 237, 0.22);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --page-enter: 0.55s;
   --glass-strength: 0.6;
-  --glass-rgb: 13, 12, 18;
-  --glass-blur: 12px;
-  --glass-alpha: 0.72;
-  --glass-saturate: 1.05;
+  --glass-rgb: 12, 12, 18;
+  --glass-blur: 17px;
+  --glass-alpha: 0.42;
+  --glass-saturate: 1.15;
   color-scheme: dark;
 }
 
@@ -31,33 +31,21 @@ html {
 }
 
 .gradient-bg {
-  background: radial-gradient(120% 120% at 50% -10%, #1a0f33 0%, #0a0910 50%, #040407 100%);
+  background: radial-gradient(120% 120% at 50% 0%, #140b28 0%, #08080e 55%, #05050a 100%);
 }
 
 .gradient-bg .gradients-container {
-  filter: blur(70px) saturate(1.1);
-  opacity: calc(var(--bg-intensity, 0.6) * 0.55);
+  filter: blur(56px) saturate(1.1);
+  opacity: calc(var(--bg-intensity, 0.6) * 0.85);
 }
 
 .gradient-bg::after {
   background: radial-gradient(
-    110% 90% at 50% 0%,
-    rgba(5, 5, 8, 0) 0%,
-    rgba(5, 5, 8, 0.55) 58%,
-    rgba(5, 5, 8, 0.96) 100%
+    100% 85% at 50% 0%,
+    rgba(6, 6, 10, 0) 0%,
+    rgba(6, 6, 10, 0.55) 58%,
+    rgba(6, 6, 10, 0.92) 100%
   );
-}
-
-/* Film grain for texture */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0.04;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .sidebar-section,
@@ -66,17 +54,11 @@ body::after {
 .link-card,
 .tiktok-card,
 .project-card {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0)),
-    rgba(var(--glass-rgb, 13, 12, 18), var(--glass-alpha, 0.72));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015)), rgba(var(--glass-rgb, 12, 12, 18), var(--glass-alpha, 0.42));
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 1px 0 rgba(0, 0, 0, 0.6),
-    0 28px 54px -32px rgba(0, 0, 0, 0.95);
-  backdrop-filter: blur(var(--glass-blur, 12px)) saturate(var(--glass-saturate, 1.05));
-  -webkit-backdrop-filter: blur(var(--glass-blur, 12px)) saturate(var(--glass-saturate, 1.05));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 22px 50px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(var(--glass-blur, 17px)) saturate(var(--glass-saturate, 1.15));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 17px)) saturate(var(--glass-saturate, 1.15));
 }
 
 .link-card,
@@ -88,11 +70,7 @@ body::after {
 
 .link-card:hover,
 .project-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.1));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 1px 0 rgba(0, 0, 0, 0.6),
-    0 32px 60px -32px rgba(0, 0, 0, 0.98);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 26px 60px rgba(0, 0, 0, 0.5);
 }
 
 .link-card:hover {
@@ -100,11 +78,11 @@ body::after {
 }
 
 .project-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-8px);
 }
 
 .social-btn:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px) scale(1.06);
 }
 
 :focus-visible {
@@ -336,303 +314,4 @@ body.tab-hidden .icon-glow {
   .music-toggle {
     transition-duration: 0.01ms !important;
   }
-}
-
-/* ── Expressive / Editorial polish ── */
-
-.link-card { border-radius: var(--radius-sm); }
-
-/* Typography */
-.username {
-  background: none;
-  background-clip: border-box;
-  -webkit-background-clip: border-box;
-  -webkit-text-fill-color: currentColor;
-  color: var(--text);
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  line-height: 0.98;
-  font-size: clamp(1.5rem, 5.2vw, 1.7rem);
-}
-
-.handle {
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  font-size: 0.64rem;
-  letter-spacing: 0.22em;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.bio-text { font-weight: 400; }
-.bio-text a { color: var(--accent3); }
-.bio-text a:hover { text-shadow: none; }
-
-.section-label {
-  font-family: 'Syne', sans-serif;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  color: var(--text);
-}
-
-.section-label::after {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.25), transparent);
-}
-
-.link-title {
-  font-family: 'Syne', sans-serif;
-  font-weight: 700;
-  font-size: 0.92rem;
-  letter-spacing: -0.015em;
-}
-
-.link-sub {
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  font-size: 0.64rem;
-  letter-spacing: 0.01em;
-}
-
-.track-name { font-family: 'Syne', sans-serif; font-weight: 700; letter-spacing: -0.01em; }
-.tiktok-card__name { font-family: 'Syne', sans-serif; font-weight: 700; letter-spacing: -0.02em; }
-.tiktok-stat__val { font-family: 'Syne', sans-serif; font-weight: 800; }
-
-.projects-header h1 {
-  background: none;
-  background-clip: border-box;
-  -webkit-background-clip: border-box;
-  -webkit-text-fill-color: currentColor;
-  color: var(--text);
-  letter-spacing: -0.045em;
-}
-
-/* Link cards with editorial index numbers */
-.links { counter-reset: link; }
-
-.link-card {
-  counter-increment: link;
-  transition: transform 0.18s var(--ease), border-color 0.18s var(--ease), background 0.18s var(--ease), box-shadow 0.18s var(--ease);
-}
-
-.link-card::before {
-  content: counter(link, decimal-leading-zero);
-  position: static;
-  inset: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  flex-shrink: 0;
-  background: none;
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  font-size: 0.64rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  opacity: 0.7;
-  transition: color 0.18s var(--ease), opacity 0.18s var(--ease);
-}
-
-.link-card:hover {
-  background: var(--surface-hover);
-  box-shadow:
-    inset 3px 0 0 var(--accent),
-    0 1px 0 rgba(0, 0, 0, 0.6),
-    0 32px 60px -32px rgba(0, 0, 0, 0.98);
-}
-
-.link-card:hover::before { color: var(--accent3); opacity: 1; }
-
-.link-icon { border-radius: 8px; transition: transform 0.18s var(--ease); }
-.link-card:hover .link-icon,
-.link-card:active .link-icon { transform: scale(1.06); }
-.link-icon img { border-radius: 8px; }
-
-/* Social buttons */
-.social-btn {
-  border-radius: 9px;
-  transition: transform 0.18s var(--ease), border-color 0.18s var(--ease), background 0.18s var(--ease), color 0.18s var(--ease);
-}
-
-.social-btn::before { display: none; }
-
-.social-btn:hover {
-  border-color: var(--accent);
-  background: var(--surface-hover);
-  color: var(--text);
-  box-shadow: none;
-}
-
-/* Avatar + divider */
-.avatar-ring {
-  inset: -2px;
-  animation: none;
-  background: conic-gradient(from 140deg, var(--accent), rgba(167, 139, 250, 0) 42%, var(--accent2));
-}
-
-.section-divider { opacity: 1; }
-.section-divider .divider-dot { width: 6px; height: 6px; box-shadow: none; }
-.section-divider .divider-dot::after { display: none; }
-
-/* TikTok */
-.tiktok-card__header { background: transparent; border-bottom-color: rgba(255, 255, 255, 0.08); }
-.tiktok-card__avatar { border-width: 1px; border-color: rgba(255, 255, 255, 0.16); }
-
-.tiktok-card__follow {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
-  font-family: 'Syne', sans-serif;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-size: 0.76rem;
-}
-
-.tiktok-card__follow::before { display: none; }
-
-.tiktok-card__follow:hover {
-  border-color: var(--accent);
-  background: var(--surface-hover);
-  box-shadow: none;
-  transform: none;
-}
-
-/* Player */
-.player-btn { transition: color 0.18s var(--ease), transform 0.18s var(--ease), background 0.18s var(--ease); }
-.player-btn:hover { transform: scale(1.08); }
-
-.player-btn.play-pause {
-  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--accent) 80%, transparent);
-}
-
-.player-btn.play-pause:hover { transform: scale(1.04); }
-
-.progress-bar { background: linear-gradient(90deg, var(--accent), var(--accent3)); }
-.player-progress { height: 5px; }
-
-.music-toggle {
-  background: rgba(10, 10, 13, 0.82);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.9);
-}
-
-.music-toggle:hover {
-  transform: scale(1.05);
-  background: rgba(20, 18, 28, 0.9);
-  border-color: var(--accent);
-  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.95);
-}
-
-.music-toggle.playing { border-color: rgba(255, 255, 255, 0.2); }
-.music-toggle.playing .music-icon-wrap { filter: none; }
-.music-waves span { box-shadow: none; }
-
-.mobile-ctrl {
-  background: rgba(12, 12, 16, 0.85);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.9);
-}
-
-/* Nav */
-.bottom-nav {
-  background: rgba(10, 10, 13, 0.82);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 22px 50px -24px rgba(0, 0, 0, 0.95);
-}
-
-.bottom-nav.expanded { border-color: rgba(255, 255, 255, 0.16); }
-
-.nav-item {
-  border-radius: 8px;
-  font-family: 'Syne', sans-serif;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  transition: color 0.18s var(--ease), background 0.18s var(--ease);
-}
-
-.nav-item:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
-.nav-item.active,
-.nav-item.active:hover { color: var(--text); }
-.nav-item.active .nav-icon { filter: none; }
-
-.nav-item.active::after {
-  width: 18px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--accent);
-  box-shadow: none;
-}
-
-.nav-toggle:hover { background: rgba(255, 255, 255, 0.08); }
-
-/* Projects */
-.project-card {
-  transition: transform 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
-}
-
-.project-card::before { display: none; }
-.icon-glow { opacity: 0.28; filter: blur(22px); animation: none; }
-.project-card h3 { font-size: 1.6rem; letter-spacing: -0.03em; }
-.project-desc { font-weight: 400; }
-
-.platform-badge {
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  letter-spacing: 0.1em;
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.1);
-}
-
-.project-card:hover .badge-android,
-.project-card:hover .badge-plugin,
-.project-card:hover .badge-proxy {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.18);
-  color: var(--text);
-}
-
-.lang-tag {
-  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-  color: var(--accent3);
-  border-radius: 5px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-}
-
-.repo-btn {
-  border-radius: 9px;
-  font-family: 'Syne', sans-serif;
-  font-weight: 700;
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transition: background 0.18s var(--ease), border-color 0.18s var(--ease), transform 0.18s var(--ease);
-}
-
-.repo-btn:hover {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-color: var(--accent);
-  box-shadow: none;
-  transform: translateY(-1px);
-  color: var(--text);
-}
-
-/* Footer + background strip */
-.bio-footer { color: var(--muted); opacity: 0.65; }
-.bio-footer a { color: var(--muted); }
-.bio-footer a:hover { color: var(--accent3); }
-
-.bg-text-strip { font-size: clamp(56px, 7vw, 110px); }
-
-.bg-text-strip-inner {
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(180, 155, 240, 0.22);
-  text-shadow: none;
-}
-
-.bg-text-strip-inner.active { animation: none; }
-
-@media (max-width: 480px) {
-  .username { font-size: clamp(1.4rem, 6.8vw, 1.7rem); }
 }
