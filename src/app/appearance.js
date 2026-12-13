@@ -65,9 +65,9 @@ export function createAppearance(initialSettings) {
     const root = document.documentElement.style
     const glass = settings.glassStrength / 100
     const channel = Math.round(255 * (settings.glassTint / 100))
-    root.setProperty('--glass-blur', `${(glass * 30).toFixed(1)}px`)
-    root.setProperty('--glass-alpha', (0.72 - glass * 0.56).toFixed(3))
-    root.setProperty('--glass-saturate', (1 + glass * 0.6).toFixed(3))
+    root.setProperty('--glass-blur', `${(glass * 12).toFixed(1)}px`)
+    root.setProperty('--glass-alpha', (0.86 - glass * 0.28).toFixed(3))
+    root.setProperty('--glass-saturate', (1 + glass * 0.12).toFixed(3))
     root.setProperty('--glass-rgb', `${channel}, ${channel}, ${channel}`)
   }
 
