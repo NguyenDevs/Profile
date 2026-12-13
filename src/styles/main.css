@@ -283,10 +283,6 @@ body {
   padding: 0 0 60px;
 }
 
-.main-content-blur {
-  display: none;
-}
-
 @media (min-width: 1025px) {
   .wrapper {
     max-width: 1000px;
@@ -348,35 +344,6 @@ body {
   .main-content::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.1);
     border-radius: 10px;
-  }
-
-  .main-content-wrap {
-    position: relative;
-    min-height: 0;
-  }
-
-  .main-content-blur {
-    display: block;
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 32px;
-    z-index: 6;
-    pointer-events: none;
-    backdrop-filter: blur(32px);
-    -webkit-backdrop-filter: blur(32px);
-  }
-
-  .main-content-blur--top {
-    top: 0;
-    -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
-    mask-image: linear-gradient(to bottom, #000, transparent);
-  }
-
-  .main-content-blur--bottom {
-    bottom: 0;
-    -webkit-mask-image: linear-gradient(to top, #000, transparent);
-    mask-image: linear-gradient(to top, #000, transparent);
   }
 
   .sidebar-section .cover {
