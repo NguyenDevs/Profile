@@ -260,8 +260,14 @@ body[data-bg="ascii"] .ascii-overlay {
   max-height: calc(100vh - 90px);
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   visibility: hidden;
   transition: visibility 0s linear 0.3s;
+}
+
+.settings-panel::-webkit-scrollbar {
+  display: none;
 }
 
 .settings-ui.is-open .settings-panel {
@@ -364,6 +370,12 @@ body[data-bg="ascii"] .ascii-overlay {
   -webkit-backdrop-filter: blur(22px) saturate(1.3);
   max-height: 360px;
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.settings-dropdown-menu::-webkit-scrollbar {
+  display: none;
 }
 
 .settings-dropdown.is-open .settings-dropdown-menu {
@@ -549,6 +561,12 @@ body.content-hidden .settings-ui {
   min-height: 0;
   max-height: none;
   padding: 16px 20px 20px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.settings-modal .modal-body::-webkit-scrollbar {
+  display: none;
 }
 
 .settings-modal .settings-panel-inner {
