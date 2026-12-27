@@ -477,11 +477,11 @@ body {
 .avatar-status {
   --status-color: #6b7280;
   position: absolute;
-  bottom: 4px;
-  right: 4px;
-  width: 16px;
-  height: 16px;
-  border: 3px solid var(--bg);
+  bottom: 3px;
+  right: 3px;
+  width: 19px;
+  height: 19px;
+  border: 2.5px solid var(--bg);
   border-radius: 50%;
   z-index: 2;
 }
@@ -499,19 +499,22 @@ body {
 .avatar-status[data-status="online"]::before {
   background: var(--status-color);
 }
+.avatar-status[data-status="idle"]::before,
+.avatar-status[data-status="idle"]::after {
+  -webkit-mask-image: radial-gradient(circle at 69% 26%, transparent 0 5.5px, #000 6px);
+  mask-image: radial-gradient(circle at 69% 26%, transparent 0 5.5px, #000 6px);
+}
 .avatar-status[data-status="idle"]::before {
   background: var(--status-color);
-  -webkit-mask-image: radial-gradient(circle at 72% 24%, transparent 0 4.7px, #000 5px);
-  mask-image: radial-gradient(circle at 72% 24%, transparent 0 4.7px, #000 5px);
 }
 .avatar-status[data-status="dnd"]::before {
   background:
-    linear-gradient(var(--bg), var(--bg)) center / 6px 2px no-repeat,
+    linear-gradient(var(--bg), var(--bg)) center / 7px 2.2px no-repeat,
     var(--status-color);
 }
 .avatar-status[data-status="offline"]::before {
   background: transparent;
-  border: 2px solid var(--status-color);
+  border: 2.2px solid var(--status-color);
 }
 .avatar-status::after {
   content: '';
