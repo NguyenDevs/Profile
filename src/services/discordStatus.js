@@ -81,6 +81,6 @@ export function initDiscordStatus() {
     if (!document.hidden) loadStatus(false)
   })
   setInterval(() => {
-    if (!document.hidden) loadStatus(false)
+    if (!document.hidden) loadStatus(true)
   }, DISCORD_STATUS_CACHE_TTL_MS)
 }
