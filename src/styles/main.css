@@ -584,11 +584,40 @@ body {
 }
 .social-btn:hover {
   transform: translateY(-3px) scale(1.08);
-  border-color: var(--border-hover);
+  border-color: var(--social-hover, var(--border-hover));
+  background: var(--social-hover, var(--surface-hover));
   color: white;
-  box-shadow: 0 8px 24px rgba(150,97,255,0.3);
+  box-shadow: 0 8px 24px var(--social-glow, rgba(150,97,255,0.3));
 }
-.social-btn:hover::before { opacity: 0.15; }
+.social-btn:hover::before { opacity: 0; }
+
+#social-discord {
+  --social-hover: #5865F2;
+  --social-glow: rgba(88, 101, 242, 0.45);
+}
+#social-tiktok {
+  --social-hover: #010101;
+  --social-glow: rgba(254, 44, 85, 0.4);
+}
+#social-tiktok:hover {
+  border-color: #25F4EE;
+  box-shadow: 0 8px 24px rgba(254, 44, 85, 0.45), 0 0 18px rgba(37, 244, 238, 0.35);
+}
+#social-facebook {
+  --social-hover: #1877F2;
+  --social-glow: rgba(24, 119, 242, 0.45);
+}
+#social-paypal {
+  --social-hover: #003087;
+  --social-glow: rgba(0, 112, 186, 0.45);
+}
+#social-github {
+  --social-hover: #24292F;
+  --social-glow: rgba(255, 255, 255, 0.18);
+}
+#social-github:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+}
 .social-btn svg { position: relative; z-index: 1; width: 18px; height: 18px; fill: currentColor; }
 #social-discord svg { transform: scale(1.3); }
 #social-tiktok svg  { transform: scale(1.25); }
