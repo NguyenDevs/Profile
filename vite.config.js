@@ -1,10 +1,10 @@
-import { cpSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
 const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url))
 
 export default defineConfig({
+  appType: 'mpa',
   publicDir: 'public',
   build: {
     outDir: 'dist',
@@ -16,12 +16,4 @@ export default defineConfig({
       },
     },
   },
-  plugins: [
-    {
-      name: 'copy-wallpaper-engine-project',
-      closeBundle() {
-        cpSync(fromRoot('./NguyenDevs'), fromRoot('./dist/NguyenDevs'), { recursive: true })
-      },
-    },
-  ],
 })

@@ -60,7 +60,7 @@ function hslToRgb(hue, saturation, lightness) {
   const c = (1 - Math.abs(2 * lightness - 1)) * saturation
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
   const m = lightness - c / 2
-  let rgb = { r: 0, g: 0, b: 0 }
+  let rgb
   if (h < 60) rgb = { r: c, g: x, b: 0 }
   else if (h < 120) rgb = { r: x, g: c, b: 0 }
   else if (h < 180) rgb = { r: 0, g: c, b: x }

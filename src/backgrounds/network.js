@@ -1,6 +1,6 @@
 import { createBackgroundScene } from './runtime.js'
 import { createSparkleSet } from './sparkle.js'
-import { pointer, pointerRepel } from './pointer.js'
+import { pointerRepel } from './pointer.js'
 
 const LINK_DISTANCE = 140
 const LINK_SQUARE = LINK_DISTANCE * LINK_DISTANCE
@@ -134,7 +134,7 @@ export function createNetworkBackground() {
       const hasActive = state.routes.some((route) => route.active)
       if (!hasActive) {
         state.idleTimer -= dt
-        if (state.idleTimer <= 0) spawnBatch(state, frame)
+        if (state.idleTimer <= 0) spawnBatch(state)
       }
     },
 
@@ -238,7 +238,7 @@ function findRoute(state, source) {
   return path.length >= 3 ? path : null
 }
 
-function spawnBatch(state, frame) {
+function spawnBatch(state) {
   const count = rollPacketCount()
   const sources = pickSources(count, state.nodes.length)
   for (const source of sources) {
