@@ -3,6 +3,7 @@ import { initMusicPlayer } from './components/player.js'
 import { initNavigation, updateNavActiveState } from './app/nav.js'
 import { initProjectSlider } from './app/projectSlider.js'
 import { fetchTikTokStats } from './services/tiktokApi.js'
+import { initDiscordStatus } from './services/discordStatus.js'
 import { loadSettings, saveSettings } from './app/settings.js'
 import { createAppearance } from './app/appearance.js'
 import { initSettingsPanel, initMobileSettingsPanel } from './components/settingsPanel.js'
@@ -60,6 +61,7 @@ function start() {
   initRouting()
   initAppearance()
   fetchTikTokStats()
+  initDiscordStatus()
   initProjectSlider()
   updateNavActiveState()
   document.body.classList.add('loaded')

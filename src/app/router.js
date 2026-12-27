@@ -4,6 +4,7 @@ import { updateNavActiveState } from './nav.js'
 import { syncPlayerElements, updateUI, getMedia } from '../components/player.js'
 import { STORAGE_KEYS } from '../config/player.js'
 import { normalizePath } from '../utils/url.js'
+import { initDiscordStatus } from '../services/discordStatus.js'
 
 const CONTENT_SELECTORS = ['.wrapper', '.projects-container', '.coming-soon']
 const LOADER_STEP = 70
@@ -181,6 +182,7 @@ export function loadPage(url, push) {
 
       if (newContent.querySelector('.projects-grid')) initProjectSlider()
       if (newContent.querySelector('#tiktok-card')) fetchTikTokStats()
+      if (newContent.querySelector('.avatar-status')) initDiscordStatus()
 
       updateNavActiveState()
       syncPlayerElements(false)
