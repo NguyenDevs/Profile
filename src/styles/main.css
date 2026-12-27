@@ -868,6 +868,17 @@ body {
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
+.tiktok-stat__val.is-loading {
+  opacity: 0.45;
+  animation: statPulse 1.2s ease-in-out infinite;
+}
+.tiktok-card__stats[data-source="fallback"] .tiktok-stat__val {
+  opacity: 0.75;
+}
+@keyframes statPulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.7; }
+}
 .tiktok-stat__lbl {
   font-size: 0.62rem;
   color: var(--muted);
@@ -2143,21 +2154,25 @@ body.is-mobile .music-toggle {
 
   .projects-grid {
     display: flex;
-    overflow-x: hidden;
-    scroll-snap-type: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
     gap: 0;
     width: 100%;
     padding: 60px 0;
     margin-top: -40px;
-    -webkit-overflow-scrolling: auto;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    transition: all 0.5s ease;
   }
+
+  .projects-grid::-webkit-scrollbar { display: none; }
 
   .project-card {
     flex: 0 0 68vw;
     margin: 0 16vw;
-    scroll-snap-align: none;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
     min-height: 360px; 
     max-height: 50vh;
     padding: 24px 20px 20px;
@@ -2257,6 +2272,11 @@ body.is-mobile .music-toggle {
     border-color: var(--accent);
   }
 
+  .slider-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
   .slider-btn svg {
     width: 20px;
     height: 20px;
@@ -2265,21 +2285,38 @@ body.is-mobile .music-toggle {
 
   .pagination-dots {
     display: flex;
-    gap: 10px;
+    gap: 2px;
     align-items: center;
   }
 
   .dot {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 50%;
+  }
+
+  .dot::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
     width: 6px;
     height: 6px;
+    transform: translate(-50%, -50%);
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.28);
     transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  .dot.active {
+  .dot.active::after {
+    width: 8px;
+    height: 8px;
     background: var(--accent);
-    transform: scale(1.4);
     box-shadow: 0 0 10px rgba(178, 137, 239, 0.5);
   }
 
@@ -2303,6 +2340,17 @@ body.is-mobile .music-toggle {
     padding: 24px 16px 16px;
     min-height: 340px;
   }
+}
+
+@media (pointer: coarse) {
+  .player-btn { min-width: 44px; min-height: 44px; padding: 8px; }
+  .player-btn.play-pause { width: 44px; height: 44px; }
+  .mobile-ctrl { width: 44px; height: 44px; }
+  .social-btn { width: 44px; height: 44px; }
+  .settings-close, .modal-close { width: 44px; height: 44px; }
+  .theme-swatch, .theme-color-input { width: 34px; height: 34px; }
+  .nav-toggle { width: 54px; height: 54px; }
+  .dot { width: 36px; height: 36px; }
 }
 
 

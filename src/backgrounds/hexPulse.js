@@ -210,6 +210,7 @@ export function createHexPulseBackground() {
       if (state.onPointerDown) return
       state.musicTimer = MUSIC_INTERVAL
       state.onPointerDown = (event) => {
+        if (event.pointerType !== 'mouse') return
         if (event.button !== undefined && event.button !== 0) return
         if (state.clickPulses.length >= 6) state.clickPulses.shift()
         state.clickPulses.push({ x: event.clientX, y: event.clientY, start: frame.time })

@@ -31,17 +31,33 @@ function readCache() {
   }
 }
 
-function writeCache(followers, likes) {
+function writeCache(followers, likes, source, updatedAt) {
   try {
-    localStorage.setItem(TIKTOK_CACHE_KEY, JSON.stringify({ followers, likes, timestamp: Date.now() }))
+    localStorage.setItem(
+      TIKTOK_CACHE_KEY,
+      JSON.stringify({ followers, likes, source, updatedAt, timestamp: Date.now() }),
+    )
   } catch {
     return
   }
 }
 
-function render(followerEl, likesEl, followers, likes) {
+function render(followerEl, likesEl, followers, likes, source) {
   followerEl.textContent = formatShort(followers)
   likesEl.textContent = formatShort(likes)
+  followerEl.classList.remove('is-loading')
+  likesEl.classList.remove('is-loading')
+
+  const stats = document.getElementById('tiktok-stats')
+  if (stats) {
+    stats.setAttribute('aria-busy', 'false')
+    stats.dataset.source = source
+    if (source === 'fallback') {
+      stats.title = 'Showing offline estimate'
+    } else {
+      stats.removeAttribute('title')
+    }
+  }
 }
 
 export async function fetchTikTokStats() {
@@ -51,7 +67,7 @@ export async function fetchTikTokStats() {
 
   const cached = readCache()
   if (cached) {
-    render(followerEl, likesEl, cached.followers, cached.likes)
+    render(followerEl, likesEl, cached.followers, cached.likes, cached.source || 'cached')
     if (Date.now() - cached.timestamp < TIKTOK_CACHE_TTL_MS) return
   }
 
@@ -59,10 +75,11 @@ export async function fetchTikTokStats() {
     const data = await fetchJson(TIKTOK_STATS_ENDPOINT, { timeoutMs: TIKTOK_REQUEST_TIMEOUT_MS })
     const followers = Number(data.followers_raw) || TIKTOK_FALLBACK.followers
     const likes = Number(data.likes_raw) || TIKTOK_FALLBACK.likes
-    render(followerEl, likesEl, followers, likes)
-    writeCache(followers, likes)
+    const source = typeof data.source === 'string' ? data.source : 'unknown'
+    render(followerEl, likesEl, followers, likes, source)
+    writeCache(followers, likes, source, data.updated_at)
   } catch (error) {
     console.warn('[TikTok] stats unavailable:', error.message)
-    if (!cached) render(followerEl, likesEl, TIKTOK_FALLBACK.followers, TIKTOK_FALLBACK.likes)
+    if (!cached) render(followerEl, likesEl, TIKTOK_FALLBACK.followers, TIKTOK_FALLBACK.likes, 'fallback')
   }
 }
