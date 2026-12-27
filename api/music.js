@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import { logError } from '../lib/logger.js'
 
 const OEMBED = 'https://www.youtube.com/oembed?format=json&url='
 const MAX_TRACKS = 50
@@ -32,12 +33,21 @@ async function fetchTrack(url) {
 }
 
 export default async function handler(req, res) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET')
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.status(405).json({ error: 'method_not_allowed' })
+    return
+  }
   try {
     const urls = readUrls().slice(0, MAX_TRACKS)
     const tracks = await Promise.all(urls.map(fetchTrack))
     res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=604800')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
     res.status(200).json(tracks)
   } catch (error) {
-    res.status(500).json({ error: 'Server error', details: error.message })
+    logError('music.playlist', error)
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.status(500).json({ error: 'server_error' })
   }
 }

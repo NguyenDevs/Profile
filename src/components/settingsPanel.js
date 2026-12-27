@@ -70,7 +70,7 @@ function panelMarkup(settings) {
       <span>Color theme</span>
       <div class="theme-swatches">
         ${themeSwatches(settings.theme)}
-        <input type="color" class="theme-color-input${settings.theme === 'custom' ? ' active' : ''}" data-setting="customColor" value="${settings.customColor || '#a78bfa'}" title="Custom color" aria-label="Custom color">
+        <input type="color" class="theme-color-input${settings.theme === 'custom' ? ' active' : ''}" data-setting="customColor" value="#a78bfa" title="Custom color" aria-label="Custom color">
       </div>
     </div>
     <div class="settings-field">
@@ -110,6 +110,8 @@ function bindSettingsControls(root, next, commit) {
   const rgbInput = root.querySelector('[data-setting="rgbMode"]')
   const hideInput = root.querySelector('[data-setting="hideContent"]')
   const swatches = Array.from(root.querySelectorAll('.theme-swatch'))
+
+  customColorInput.value = /^#[0-9a-f]{6}$/i.test(next.customColor || '') ? next.customColor : '#a78bfa'
 
   function setDropdownOpen(open) {
     dropdown.classList.toggle('is-open', open)

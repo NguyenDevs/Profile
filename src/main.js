@@ -14,6 +14,22 @@ import './styles/background.css'
 const MOBILE_USER_AGENT = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i
 const DESKTOP_MEDIA = '(min-width: 1025px)'
 
+function handleImageError(event) {
+  const image = event.target
+  if (!(image instanceof HTMLImageElement)) return
+  const fallbackSrc = image.dataset.fallbackSrc
+  if (fallbackSrc && image.dataset.fallbackApplied !== 'true') {
+    image.dataset.fallbackApplied = 'true'
+    image.src = fallbackSrc
+    return
+  }
+  if (image.hasAttribute('data-fallback-cover')) {
+    image.closest('.cover')?.classList.add('is-broken')
+    return
+  }
+  image.classList.add('is-broken')
+}
+
 function initAppearance() {
   const settings = loadSettings()
   const appearance = createAppearance(settings)
@@ -47,6 +63,7 @@ function start() {
   document.body.classList.add('loaded')
 }
 
+document.addEventListener('error', handleImageError, true)
 initMusicPlayer()
 initNavigation()
 syncTabVisibility()
