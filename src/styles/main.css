@@ -938,8 +938,8 @@ body {
 .bio-footer {
   margin-top: 40px;
   text-align: center;
-  font-size: 0.7rem;
-  color: rgba(240,237,247,0.2);
+  font-size: 0.72rem;
+  color: var(--muted);
   letter-spacing: 0.06em;
   content-visibility: auto;
   contain-intrinsic-size: 60px;
@@ -1675,13 +1675,16 @@ body.is-mobile .music-toggle {
   justify-content: center;
   padding: 20px;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.4s ease;
+  transition: opacity 0.4s ease, visibility 0s linear 0.4s;
 }
 
 .mobile-playlist-modal.active {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
+  transition: opacity 0.4s ease, visibility 0s linear 0s;
 }
 
 .modal-overlay {
@@ -2206,7 +2209,7 @@ body.is-mobile .music-toggle {
     margin-bottom: 12px;
     -webkit-line-clamp: 3;
     line-height: 1.4;
-    color: rgba(240, 237, 247, 0.4);
+    color: var(--muted);
   }
 
   .project-meta {
@@ -2330,6 +2333,16 @@ body.is-mobile .music-toggle {
 /* Hide controls on desktop */
 @media (min-width: 769px) {
   .slider-controls { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media (max-width: 480px) {

@@ -444,6 +444,11 @@ body[data-bg="ascii"] .ascii-overlay {
   transition: transform 0.2s var(--ease), background 0.2s;
 }
 
+.settings-switch input:focus-visible + .settings-switch-track {
+  outline: 2px solid var(--accent3);
+  outline-offset: 2px;
+}
+
 .settings-switch input:checked + .settings-switch-track {
   background: color-mix(in srgb, var(--accent) 32%, transparent);
   border-color: var(--border-hover);

@@ -246,11 +246,14 @@ export function initSettingsPanel({ settings, onChange }) {
 
   const controls = bindSettingsControls(root, next, commit)
 
+  panel.inert = true
+
   function setOpen(open) {
     root.classList.toggle('is-open', open)
     document.body.classList.toggle('settings-open', open)
     toggle.setAttribute('aria-expanded', String(open))
     panel.setAttribute('aria-hidden', String(!open))
+    panel.inert = !open
     if (!open) controls.closeDropdown()
   }
 
@@ -308,6 +311,7 @@ export function initMobileSettingsPanel({ settings, onChange }) {
     </div>
   `
   document.body.appendChild(root)
+  root.inert = true
 
   const overlay = root.querySelector('[data-settings-overlay]')
   const closeButton = root.querySelector('[data-settings-close]')
@@ -323,6 +327,7 @@ export function initMobileSettingsPanel({ settings, onChange }) {
   function setOpen(open) {
     root.classList.toggle('active', open)
     root.setAttribute('aria-hidden', String(!open))
+    root.inert = !open
     toggle.setAttribute('aria-expanded', String(open))
     if (open) nav?.classList.remove('expanded')
     else controls.closeDropdown()
