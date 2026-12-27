@@ -1,7 +1,7 @@
 import { fetchTikTokStats } from '../services/tiktokApi.js'
 import { initProjectSlider } from './projectSlider.js'
 import { updateNavActiveState } from './nav.js'
-import { syncPlayerElements, updateUI, getMedia } from '../components/player.js'
+import { syncPlayerElements, updateUI, getMedia, resetTransientPlayerUi } from '../components/player.js'
 import { STORAGE_KEYS } from '../config/player.js'
 import { normalizePath } from '../utils/url.js'
 import { initDiscordStatus } from '../services/discordStatus.js'
@@ -174,6 +174,7 @@ export function loadPage(url, push) {
       if (push) history.pushState(null, '', nextPath)
 
       liveContent.parentElement.replaceChild(newContent, liveContent)
+      resetTransientPlayerUi()
       newContent.style.opacity = '0'
       newContent.offsetHeight
       newContent.style.transition = `opacity ${CONTENT_FADE_MS}`
