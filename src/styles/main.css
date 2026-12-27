@@ -475,24 +475,44 @@ body {
   height: calc(100% - 4px);
 }
 .avatar-status {
+  --status-color: #6b7280;
   position: absolute;
   bottom: 4px;
   right: 4px;
   width: 16px;
   height: 16px;
-  background: #6b7280;
   border: 3px solid var(--bg);
   border-radius: 50%;
   z-index: 2;
-  transition: background 0.3s ease;
 }
-.avatar-status[data-status="online"] { background: #22c55e; }
-.avatar-status[data-status="idle"] { background: #f59e0b; }
-.avatar-status[data-status="dnd"] { background: #ef4444; }
-.avatar-status[data-status="offline"] { background: #6b7280; }
-.avatar-status[data-status="offline"]::after,
-.avatar-status[data-status="dnd"]::after { animation: none; }
-.avatar-status[data-status="idle"]::after { animation-duration: 6s; }
+.avatar-status::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.avatar-status[data-status="online"] { --status-color: #22c55e; }
+.avatar-status[data-status="idle"] { --status-color: #f59e0b; }
+.avatar-status[data-status="dnd"] { --status-color: #ef4444; }
+.avatar-status[data-status="offline"] { --status-color: #9ca3af; }
+
+.avatar-status[data-status="online"]::before {
+  background: var(--status-color);
+}
+.avatar-status[data-status="idle"]::before {
+  background: var(--status-color);
+  -webkit-mask-image: radial-gradient(circle at 72% 24%, transparent 0 4.7px, #000 5px);
+  mask-image: radial-gradient(circle at 72% 24%, transparent 0 4.7px, #000 5px);
+}
+.avatar-status[data-status="dnd"]::before {
+  background:
+    linear-gradient(var(--bg), var(--bg)) center / 6px 2px no-repeat,
+    var(--status-color);
+}
+.avatar-status[data-status="offline"]::before {
+  background: transparent;
+  border: 2px solid var(--status-color);
+}
 .avatar-status::after {
   content: '';
   position: absolute;
@@ -502,7 +522,7 @@ body {
   height: 100%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: inherit;
+  background: var(--status-color);
   opacity: 0;
   animation: statusPulse 4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   z-index: -1;
