@@ -9,8 +9,13 @@ let playlist = []
 let currentTrackIndex = 0
 let isManuallyPaused = localStorage.getItem(STORAGE_KEYS.paused) === 'true'
 let lastVolume = parseFloat(localStorage.getItem(STORAGE_KEYS.volume)) || DEFAULT_VOLUME
-let lastSavedPaused = isManuallyPaused
 let autoCollapseTimer = null
+let playlistLoaded = false
+
+function setUserPaused(paused) {
+  isManuallyPaused = paused
+  localStorage.setItem(STORAGE_KEYS.paused, String(paused))
+}
 
 const PLAYER_SELECTOR = '#mobile-music-player, .sidebar-wrapper .player-container'
 const VOLUME_ICONS = {
@@ -34,6 +39,7 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
   Promise.resolve()
     .then(loadPlaylist)
     .then((tracks) => {
+      playlistLoaded = true
       playlist = Array.isArray(tracks) ? tracks.filter((track) => track && track.url) : []
       if (playlist.length === 0) {
         renderPlaylistMessage('No tracks available')
@@ -45,6 +51,7 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
       updateUI()
     })
     .catch(() => {
+      playlistLoaded = true
       playlist = []
       renderPlaylistMessage('No tracks available')
       updateUI()
@@ -52,6 +59,7 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
 
   document.addEventListener('click', handleGlobalClick)
   document.addEventListener('input', handleGlobalInput)
+  document.addEventListener('keydown', handlePlaylistKeydown)
 
   let lastTimeupdate = 0
   media.addEventListener('timeupdate', () => {
@@ -80,6 +88,7 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
       stopAutoPlay()
       return
     }
+    if (!playlistLoaded) return
     if (!playlist.length) {
       stopAutoPlay()
       return
@@ -264,11 +273,6 @@ export function updateUI() {
   if (!media) return
 
   const isPaused = media.paused
-  if (isPaused !== lastSavedPaused) {
-    localStorage.setItem(STORAGE_KEYS.paused, isPaused)
-    lastSavedPaused = isPaused
-  }
-
   const toggleButtons = all('#music-btn, [data-player-action="toggle"]')
   const musicButton = document.getElementById('music-btn')
   if (musicButton) {
@@ -320,8 +324,10 @@ function playPause() {
   if (!media) return
   if (!playlist.length) return
   if (media.paused) {
+    setUserPaused(false)
     media.play()
   } else {
+    setUserPaused(true)
     media.pause()
   }
 }
@@ -329,6 +335,7 @@ function playPause() {
 function nextTrack() {
   if (!media || playlist.length === 0) return
   const next = (currentTrackIndex + 1) % playlist.length
+  setUserPaused(false)
   loadTrack(next)
   media.play()
 }
@@ -336,14 +343,24 @@ function nextTrack() {
 function prevTrack() {
   if (!media || playlist.length === 0) return
   const prev = (currentTrackIndex - 1 + playlist.length) % playlist.length
+  setUserPaused(false)
   loadTrack(prev)
   media.play()
 }
 
 function selectTrack(index) {
   if (!media || !playlist[index]) return
+  setUserPaused(false)
   loadTrack(index)
   media.play()
+}
+
+function handlePlaylistKeydown(event) {
+  if (event.key !== 'Enter' && event.key !== ' ') return
+  const item = event.target.closest && event.target.closest('[data-track-index]')
+  if (!item) return
+  event.preventDefault()
+  item.click()
 }
 
 function openMobilePlaylist() {
@@ -444,6 +461,11 @@ function handleGlobalClick(e) {
     return
   }
 
+  if (target.closest('#modal-overlay')) {
+    closeMobilePlaylist()
+    return
+  }
+
   const actionEl = target.closest('[data-player-action]')
   const progressEl = target.closest('[data-player-progress]')
   const trackEl = target.closest('[data-track-index]')
@@ -487,11 +509,6 @@ function handleGlobalClick(e) {
     const rect = progressEl.getBoundingClientRect()
     if (!rect.width) return
     media.currentTime = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * media.duration
-    return
-  }
-
-  if (target.closest('#modal-overlay')) {
-    closeMobilePlaylist()
     return
   }
 

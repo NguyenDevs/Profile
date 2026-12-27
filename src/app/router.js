@@ -11,7 +11,9 @@ const LOADER_STEP = 70
 const LOADER_HIDE_DELAY = 500
 const CONTENT_FADE_MS = '0.4s ease'
 
-let isTransitioning = false
+const USE_CLEAN_URLS = import.meta.env.PROD && !['localhost', '127.0.0.1'].includes(window.location.hostname)
+
+let activeRequestId = 0
 let currentFetchController = null
 
 function findContent(root = document) {
@@ -53,8 +55,8 @@ function syncHeadMeta(doc) {
 
 function toFetchUrl(url) {
   const path = normalizePath(url)
-  if (path === '/') return '/index.html'
-  return `${path}.html`
+  if (!USE_CLEAN_URLS) return path === '/' ? '/index.html' : `${path}.html`
+  return path === '/' ? '/' : path
 }
 
 function isSamePath(a, b) {
@@ -93,7 +95,6 @@ function hideLoader(loader) {
 function saveMusicState(music) {
   if (!music) return
   localStorage.setItem(STORAGE_KEYS.currentTime, music.currentTime)
-  localStorage.setItem(STORAGE_KEYS.paused, music.paused)
 }
 
 function isLocalLink(link) {
@@ -137,11 +138,11 @@ export function initRouting() {
 }
 
 export function loadPage(url, push) {
-  if (isTransitioning) return
-
   if (currentFetchController) currentFetchController.abort()
-  currentFetchController = new AbortController()
-  isTransitioning = true
+  const controller = new AbortController()
+  currentFetchController = controller
+  const requestId = ++activeRequestId
+  const isCurrent = () => requestId === activeRequestId
 
   const music = getMedia()
   const wasPlaying = music ? !music.paused : false
@@ -153,12 +154,13 @@ export function loadPage(url, push) {
   const content = findContent()
   if (content) content.style.opacity = '0'
 
-  fetch(toFetchUrl(url), { signal: currentFetchController.signal })
+  fetch(toFetchUrl(url), { signal: controller.signal })
     .then((response) => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       return response.text()
     })
     .then((html) => {
+      if (!isCurrent()) return
       const doc = new DOMParser().parseFromString(html, 'text/html')
       document.title = doc.title
       syncHeadMeta(doc)
@@ -192,15 +194,11 @@ export function loadPage(url, push) {
       document.dispatchEvent(new CustomEvent('forceMusicPlay', { detail: { wasPlaying, url: nextPath } }))
     })
     .catch((error) => {
-      if (error.name === 'AbortError') {
-        isTransitioning = false
-        return
-      }
+      if (error.name === 'AbortError' || !isCurrent()) return
       console.error('[SPA] Navigation Error:', error)
       window.location.href = url
     })
     .finally(() => {
-      isTransitioning = false
-      currentFetchController = null
+      if (isCurrent()) currentFetchController = null
     })
 }

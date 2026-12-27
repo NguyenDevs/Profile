@@ -38,7 +38,7 @@ export class YouTubeMedia extends EventTarget {
     this._id = null
     this._volume = 0.5
     this._pendingPlay = false
-    this._playWaiters = []
+    this._playWaiters = new Set()
     this._timer = 0
     this._duration = 0
     this._current = 0
@@ -60,9 +60,9 @@ export class YouTubeMedia extends EventTarget {
   }
 
   _settlePlay(result) {
-    const waiters = this._playWaiters
-    this._playWaiters = []
-    waiters.forEach((resolve) => resolve(result))
+    const waiters = Array.from(this._playWaiters)
+    this._playWaiters.clear()
+    waiters.forEach((finish) => finish(result))
   }
 
   _startTimer() {
@@ -82,7 +82,7 @@ export class YouTubeMedia extends EventTarget {
   }
 
   _ensurePlayer() {
-    if (this._player) return Promise.resolve(this._player)
+    if (this._player && this._ready) return Promise.resolve(this._player)
     if (this._creating) return this._creating
 
     this._creating = loadIframeApi().then(
@@ -151,7 +151,7 @@ export class YouTubeMedia extends EventTarget {
     this.error = null
     this._ensurePlayer().then((player) => {
       if (this._id !== id) return
-      player.cueVideoById(id)
+      player.cueVideoById(id, this._current || 0)
       if (this._pendingPlay) {
         this._pendingPlay = false
         player.playVideo()
@@ -194,11 +194,18 @@ export class YouTubeMedia extends EventTarget {
       this._pendingPlay = true
       this._ensurePlayer()
     }
-    const result = new Promise((resolve) => {
-      this._playWaiters.push(resolve)
+    return new Promise((resolve) => {
+      let settled = false
+      const finish = (value) => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        this._playWaiters.delete(finish)
+        resolve(value)
+      }
+      const timer = setTimeout(() => finish(false), 8000)
+      this._playWaiters.add(finish)
     })
-    setTimeout(() => this._settlePlay(false), 8000)
-    return result
   }
 
   pause() {

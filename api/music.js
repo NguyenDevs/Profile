@@ -4,6 +4,8 @@ import { logError } from '../lib/logger.js'
 
 const OEMBED = 'https://www.youtube.com/oembed?format=json&url='
 const MAX_TRACKS = 50
+const LONG_CACHE = 's-maxage=86400, stale-while-revalidate=604800'
+const SHORT_CACHE = 's-maxage=300, stale-while-revalidate=3600'
 
 function readUrls() {
   const file = path.join(process.cwd(), 'public', 'assets', 'music', 'urls.json')
@@ -23,12 +25,15 @@ async function fetchTrack(url) {
     if (!response.ok) throw new Error('oembed_failed')
     const data = await response.json()
     return {
-      name: data.title || 'YouTube video',
-      artist: data.author_name || 'YouTube',
-      url,
+      ok: true,
+      track: {
+        name: data.title || 'YouTube video',
+        artist: data.author_name || 'YouTube',
+        url,
+      },
     }
   } catch {
-    return { name: 'YouTube video', artist: 'YouTube', url }
+    return { ok: false, track: { name: 'YouTube video', artist: 'YouTube', url } }
   }
 }
 
@@ -41,8 +46,10 @@ export default async function handler(req, res) {
   }
   try {
     const urls = readUrls().slice(0, MAX_TRACKS)
-    const tracks = await Promise.all(urls.map(fetchTrack))
-    res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=604800')
+    const results = await Promise.all(urls.map(fetchTrack))
+    const tracks = results.map((result) => result.track)
+    const cacheable = results.length > 0 && results.every((result) => result.ok)
+    res.setHeader('Cache-Control', cacheable ? LONG_CACHE : SHORT_CACHE)
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.status(200).json(tracks)
   } catch (error) {
