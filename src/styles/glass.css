@@ -90,22 +90,14 @@ html {
   outline-offset: 3px;
 }
 
-.wrapper,
-.projects-container {
-  opacity: 0;
-  transform: translateY(6px);
-}
-
 body.loaded .wrapper {
-  opacity: 1;
   transform: translateY(0) translateX(var(--wrap-shift, 0px));
-  transition: opacity var(--page-enter) var(--ease), transform var(--page-enter) var(--ease);
+  transition: transform var(--page-enter) var(--ease);
 }
 
 body.loaded .projects-container {
-  opacity: 1;
   transform: translateY(0);
-  transition: opacity var(--page-enter) var(--ease), transform var(--page-enter) var(--ease);
+  transition: transform var(--page-enter) var(--ease);
 }
 
 @media (min-width: 1025px) {

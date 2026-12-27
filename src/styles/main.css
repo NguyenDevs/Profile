@@ -7,9 +7,6 @@
 
 :focus { outline: none; }
 
-body {
-  visibility: hidden;
-}
 body.loaded {
   visibility: visible;
 }
@@ -1239,6 +1236,9 @@ html.measuring .sidebar-wrapper * {
 }
 
 .player-btn.play-pause svg { width: 20px; height: 20px; }
+.play-pause .icon-pause { display: none; }
+.playlist-item.playlist-empty { cursor: default; pointer-events: none; }
+.m-playlist-item.playlist-empty { cursor: default; pointer-events: none; }
 
 .playlist-inner {
   max-height: 250px;
@@ -1330,10 +1330,10 @@ html.measuring .sidebar-wrapper * {
   pointer-events: auto;
 }
 
-.music-player.expanded #mobile-playlist   { transform: scale(1) translate(-85px, 0px);   transition-delay: 0.1s; }
-.music-player.expanded #mobile-prev       { transform: scale(1) translate(-75px, -45px);  transition-delay: 0.15s; }
-.music-player.expanded #mobile-play-pause { transform: scale(1) translate(-45px, -75px);  transition-delay: 0.2s; }
-.music-player.expanded #mobile-next       { transform: scale(1) translate(0px, -85px);   transition-delay: 0.25s; }
+.music-player.expanded #mobile-controls [data-player-action="playlist-modal"] { transform: scale(1) translate(-85px, 0px);   transition-delay: 0.1s; }
+.music-player.expanded #mobile-controls [data-player-action="prev"]           { transform: scale(1) translate(-75px, -45px);  transition-delay: 0.15s; }
+.music-player.expanded #mobile-controls [data-player-action="toggle"]         { transform: scale(1) translate(-45px, -75px);  transition-delay: 0.2s; }
+.music-player.expanded #mobile-controls [data-player-action="next"]           { transform: scale(1) translate(0px, -85px);   transition-delay: 0.25s; }
 
 .mobile-ctrl:active {
   transform: scale(0.9) !important;

@@ -3,6 +3,7 @@ import { initProjectSlider } from './projectSlider.js'
 import { updateNavActiveState } from './nav.js'
 import { syncPlayerElements, updateUI, getMedia } from '../components/player.js'
 import { STORAGE_KEYS } from '../config/player.js'
+import { normalizePath } from '../utils/url.js'
 
 const CONTENT_SELECTORS = ['.wrapper', '.projects-container', '.coming-soon']
 const LOADER_STEP = 70
@@ -20,18 +21,14 @@ function findContent(root = document) {
   return null
 }
 
-function normalizeUrl(url) {
-  return url.replace(/\/index\.html$/, '/').replace(/\.html$/, '')
-}
-
 function toFetchUrl(url) {
-  if (url.endsWith('.html')) return url
-  if (url.endsWith('/')) return `${url}index.html`
-  return `${url}.html`
+  const path = normalizePath(url)
+  if (path === '/') return '/index.html'
+  return `${path}.html`
 }
 
-function isSameUrl(a, b) {
-  return normalizeUrl(a) === normalizeUrl(b)
+function isSamePath(a, b) {
+  return normalizePath(a) === normalizePath(b)
 }
 
 function getOrCreateLoader() {
@@ -73,6 +70,7 @@ function isLocalLink(link) {
   if (link.hasAttribute('data-no-spa')) return false
   const href = link.getAttribute('href')
   if (!href) return false
+  if (href.startsWith('#')) return false
   if (href.includes('://') || href.startsWith('mailto:') || href.startsWith('tel:')) return false
   if (link.hasAttribute('download') || link.target) return false
   return href.endsWith('.html') || href.startsWith('./') || href.startsWith('/') || !href.includes('.')
@@ -80,7 +78,7 @@ function isLocalLink(link) {
 
 export function initRouting() {
   window.addEventListener('popstate', () => {
-    loadPage(window.location.pathname, false)
+    loadPage(window.location.href, false)
   })
 
   document.addEventListener(
@@ -90,11 +88,10 @@ export function initRouting() {
       const link = event.target.nodeName === 'A' ? event.target : event.target.closest('a')
       if (!link || !isLocalLink(link)) return
 
-      const targetUrl = link.href.replace(/\.html$/, '')
-      if (isSameUrl(targetUrl, window.location.href)) return
+      const targetUrl = normalizePath(link.href)
+      if (isSamePath(targetUrl, window.location.href)) return
 
       event.preventDefault()
-      event.stopPropagation()
       loadPage(targetUrl, true)
     },
     true,
@@ -142,7 +139,8 @@ export function loadPage(url, push) {
         return
       }
 
-      if (push) history.pushState(null, '', normalizeUrl(url))
+      const nextPath = normalizePath(url)
+      if (push) history.pushState(null, '', nextPath)
 
       liveContent.parentElement.replaceChild(newContent, liveContent)
       newContent.style.opacity = '0'
@@ -158,7 +156,7 @@ export function loadPage(url, push) {
       syncPlayerElements(false)
       hideLoader(loader)
 
-      document.dispatchEvent(new CustomEvent('forceMusicPlay', { detail: { wasPlaying, url } }))
+      document.dispatchEvent(new CustomEvent('forceMusicPlay', { detail: { wasPlaying, url: nextPath } }))
     })
     .catch((error) => {
       if (error.name === 'AbortError') {

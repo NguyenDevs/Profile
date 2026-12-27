@@ -1,4 +1,5 @@
 import { all } from '../utils/dom.js'
+import { normalizePath } from '../utils/url.js'
 
 export function initNavigation() {
   const nav = document.getElementById('bottom-nav')
@@ -14,25 +15,20 @@ export function initNavigation() {
     nav.classList.remove('expanded')
   })
 
-  all('.nav-item', nav).forEach((item) => {
-    item.addEventListener('click', () => {
-      nav.classList.remove('expanded')
-    })
-  })
-
   nav.addEventListener('click', (event) => {
     event.stopPropagation()
   })
 }
 
 export function updateNavActiveState() {
-  const path = window.location.pathname
-  let filename = path.split('/').pop() || 'index.html'
-  if (filename === '') filename = 'index.html'
-
+  const current = normalizePath(window.location.href)
   all('.nav-item').forEach((item) => {
     const href = item.getAttribute('href')
-    const isActive = href === filename || (filename === 'index.html' && (href === './' || href === 'index.html'))
-    item.classList.toggle('active', isActive)
+    if (!href) {
+      item.classList.remove('active')
+      return
+    }
+    const target = normalizePath(new URL(href, window.location.href).href)
+    item.classList.toggle('active', target === current)
   })
 }
