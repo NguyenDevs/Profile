@@ -1,29 +1,28 @@
 import { fetchPlaylist } from '../services/musicApi.js'
 import { syncMusicPlayerMode } from '../app/playerMode.js'
-import { DEFAULT_VOLUME, STORAGE_KEYS } from '../config/player.js'
+import { DEFAULT_VOLUME } from '../config/player.js'
 import { YouTubeMedia } from './youtubeEngine.js'
 import { all } from '../utils/dom.js'
+import { createPlayerStore } from './playerStore.js'
+import { nextIndex, prevIndex, resolveSavedTrackIndex } from './playerQueue.js'
+import {
+  renderPlaylistMessage,
+  renderPlaylists,
+  updateTrackLabels,
+  showTrackError,
+  updatePlaylistActiveStates,
+  renderPlayerState,
+} from './playerView.js'
 
 let media = null
+let store = null
 let playlist = []
 let currentTrackIndex = 0
-let isManuallyPaused = localStorage.getItem(STORAGE_KEYS.paused) === 'true'
-let lastVolume = parseFloat(localStorage.getItem(STORAGE_KEYS.volume)) || DEFAULT_VOLUME
+let lastVolume = DEFAULT_VOLUME
 let autoCollapseTimer = null
 let playlistLoaded = false
 
-function setUserPaused(paused) {
-  isManuallyPaused = paused
-  localStorage.setItem(STORAGE_KEYS.paused, String(paused))
-}
-
 const PLAYER_SELECTOR = '#mobile-music-player, .sidebar-wrapper .player-container'
-const VOLUME_ICONS = {
-  muted:
-    '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>',
-  low: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>',
-  high: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
-}
 
 export function getMedia() {
   return media
@@ -33,6 +32,8 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
   if (media) return
   if (!document.getElementById('bg-music')) return
 
+  store = createPlayerStore()
+  lastVolume = store.volume
   media = new YouTubeMedia()
   syncPlayerElements(true)
 
@@ -46,7 +47,7 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
         updateUI()
         return
       }
-      renderPlaylists()
+      renderPlaylists(playlist)
       restoreSavedTrack()
       updateUI()
     })
@@ -67,15 +68,11 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
     if (now - lastTimeupdate < 200) return
     lastTimeupdate = now
     updateUI()
-    localStorage.setItem(STORAGE_KEYS.currentTime, media.currentTime)
+    store.saveCurrentTime(media.currentTime)
   })
 
   media.addEventListener('loadedmetadata', () => {
-    if (media.duration) {
-      all('[data-player-duration]').forEach((el) => {
-        el.textContent = formatTime(media.duration)
-      })
-    }
+    updateUI()
   })
 
   media.addEventListener('ended', nextTrack)
@@ -83,8 +80,12 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
   media.addEventListener('pause', updateUI)
   media.addEventListener('error', handlePlaybackError)
 
+  const stopAutoPlay = () => {
+    window.removeEventListener('click', tryAutoPlay)
+    window.removeEventListener('touchstart', tryAutoPlay)
+  }
   const tryAutoPlay = () => {
-    if (isManuallyPaused) {
+    if (store.manuallyPaused) {
       stopAutoPlay()
       return
     }
@@ -97,15 +98,10 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
       if (ok || media.error) stopAutoPlay()
     })
   }
-  const stopAutoPlay = () => {
-    window.removeEventListener('click', tryAutoPlay)
-    window.removeEventListener('touchstart', tryAutoPlay)
-  }
   window.addEventListener('click', tryAutoPlay)
   window.addEventListener('touchstart', tryAutoPlay)
 
-  const savedVol = localStorage.getItem(STORAGE_KEYS.volume)
-  media.volume = (savedVol !== null && Number.isFinite(parseFloat(savedVol))) ? parseFloat(savedVol) : DEFAULT_VOLUME
+  media.volume = store.volume
 
   window.addEventListener('resize', () => {
     if (!document.body.classList.contains('playlist-is-expanded')) return
@@ -117,140 +113,40 @@ export function initMusicPlayer({ loadPlaylist = fetchPlaylist } = {}) {
 export function syncPlayerElements(isInitialLoad) {
   if (!media) return
   syncMusicPlayerMode()
-  renderPlaylists()
+  renderPlaylists(playlist)
   if (isInitialLoad) {
     restoreSavedTrack()
   } else {
-    updateTrackLabels()
-    updatePlaylistActiveStates()
+    updateTrackLabels(playlist[currentTrackIndex])
+    updatePlaylistActiveStates(currentTrackIndex)
   }
   updateUI()
 }
 
-function renderPlaylistMessage(message) {
-  all('.playlist-inner').forEach((container) => {
-    container.textContent = ''
-    const item = document.createElement('div')
-    item.className = 'playlist-item playlist-empty'
-    item.textContent = message
-    container.appendChild(item)
-  })
-  const modalList = document.getElementById('mobile-playlist-list')
-  if (modalList) {
-    modalList.textContent = ''
-    const item = document.createElement('div')
-    item.className = 'm-playlist-item playlist-empty'
-    item.textContent = message
-    modalList.appendChild(item)
-  }
-}
-
-function renderPlaylists() {
-  if (playlist.length === 0) return
-
-  all('.playlist-inner').forEach((container) => {
-    container.textContent = ''
-    playlist.forEach((track, index) => {
-      const item = document.createElement('div')
-      item.className = 'playlist-item'
-      item.dataset.trackIndex = String(index)
-      item.setAttribute('role', 'button')
-      item.tabIndex = 0
-      item.textContent = track.name
-      container.appendChild(item)
-    })
-  })
-
-  const modalList = document.getElementById('mobile-playlist-list')
-  if (!modalList) return
-  modalList.textContent = ''
-  playlist.forEach((track, index) => {
-    const item = document.createElement('div')
-    item.className = 'm-playlist-item'
-    item.dataset.trackIndex = String(index)
-    item.setAttribute('role', 'button')
-    item.tabIndex = 0
-
-    const number = document.createElement('div')
-    number.className = 'm-item-index'
-    number.textContent = (index + 1).toString().padStart(2, '0')
-
-    const info = document.createElement('div')
-    info.className = 'm-item-info'
-    const name = document.createElement('div')
-    name.className = 'm-item-name'
-    name.textContent = track.name
-    const artist = document.createElement('div')
-    artist.className = 'm-item-artist'
-    artist.textContent = track.artist || 'YouTube'
-    info.appendChild(name)
-    info.appendChild(artist)
-
-    const playing = document.createElement('div')
-    playing.className = 'm-item-playing'
-    playing.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12"><path d="M8 5v14l11-7z"/></svg>'
-
-    item.appendChild(number)
-    item.appendChild(info)
-    item.appendChild(playing)
-    modalList.appendChild(item)
-  })
-}
-
 function restoreSavedTrack() {
-  if (playlist.length === 0) return
-  const savedTrack = localStorage.getItem(STORAGE_KEYS.trackIndex)
-  const savedUrl = localStorage.getItem(STORAGE_KEYS.trackUrl)
-  let index = savedUrl ? playlist.findIndex((track) => track.url === savedUrl) : -1
-  if (index < 0 && savedTrack !== null) index = parseInt(savedTrack, 10)
-  if (!(index >= 0 && index < playlist.length)) index = 0
-  currentTrackIndex = index
+  if (!store || playlist.length === 0) return
+  currentTrackIndex = resolveSavedTrackIndex(playlist, store.getSavedTrackSelection())
   const track = playlist[currentTrackIndex]
   if (!track) return
   if (!media.src || media.error) {
     loadTrack(currentTrackIndex)
-    const savedTime = parseFloat(localStorage.getItem(STORAGE_KEYS.currentTime))
-    if (Number.isFinite(savedTime) && savedTime > 0) media.currentTime = savedTime
+    const savedTime = store.getSavedTime()
+    if (savedTime > 0) media.currentTime = savedTime
   } else {
-    updateTrackLabels()
-    updatePlaylistActiveStates()
+    updateTrackLabels(track)
+    updatePlaylistActiveStates(currentTrackIndex)
   }
 }
 
-function formatTime(seconds) {
-  if (!Number.isFinite(seconds)) return '0:00'
-  const mins = Math.floor(seconds / 60)
-  const secs = Math.floor(seconds % 60)
-  return `${mins}:${secs < 10 ? '0' : ''}${secs}`
-}
-
-function updateTrackLabels() {
-  const track = playlist[currentTrackIndex]
-  if (!track) return
-  all('[data-player-track]').forEach((el) => {
-    el.textContent = `${track.name} — ${track.artist || 'YouTube'}`
-  })
-}
-
 function loadTrack(index) {
-  if (!media) return
+  if (!media || !store) return
   const track = playlist[index]
   if (!track) return
   currentTrackIndex = index
-  localStorage.setItem(STORAGE_KEYS.trackIndex, index)
-  localStorage.setItem(STORAGE_KEYS.trackUrl, track.url)
+  store.saveTrack(index, track)
   media.src = track.url
-  updateTrackLabels()
-  updatePlaylistActiveStates()
-}
-
-function updatePlaylistActiveStates() {
-  all('.playlist-item[data-track-index], .m-playlist-item[data-track-index]').forEach((item) => {
-    const active = Number(item.dataset.trackIndex) === currentTrackIndex
-    item.classList.toggle('active', active)
-    item.setAttribute('aria-current', active ? 'true' : 'false')
-  })
+  updateTrackLabels(track)
+  updatePlaylistActiveStates(currentTrackIndex)
 }
 
 function handlePlaybackError() {
@@ -263,94 +159,46 @@ function handlePlaybackError() {
     nextTrack()
     return
   }
-  all('[data-player-track]').forEach((el) => {
-    el.textContent = 'Playback unavailable'
-  })
+  showTrackError()
   updateUI()
 }
 
 export function updateUI() {
   if (!media) return
-
-  const isPaused = media.paused
-  const toggleButtons = all('#music-btn, [data-player-action="toggle"]')
-  const musicButton = document.getElementById('music-btn')
-  if (musicButton) {
-    musicButton.classList.toggle('muted', isPaused)
-    musicButton.classList.toggle('playing', !isPaused)
-  }
-
-  toggleButtons.forEach((btn) => {
-    const playIcon = btn.querySelector('.icon-play')
-    const pauseIcon = btn.querySelector('.icon-pause')
-    if (playIcon) playIcon.style.display = isPaused ? 'block' : 'none'
-    if (pauseIcon) pauseIcon.style.display = isPaused ? 'none' : 'block'
-  })
-
-  const track = playlist[currentTrackIndex]
-  if (track) {
-    all('[data-player-track]').forEach((el) => {
-      el.textContent = `${track.name} — ${track.artist || 'YouTube'}`
-    })
-  }
-
-  if (media.duration > 0) {
-    const perc = Math.min(100, Math.max(0, (media.currentTime / media.duration) * 100))
-    all('.progress-bar').forEach((bar) => {
-      bar.style.width = `${perc}%`
-    })
-    all('[data-player-current]').forEach((el) => {
-      el.textContent = formatTime(media.currentTime)
-    })
-    all('[data-player-duration]').forEach((el) => {
-      el.textContent = formatTime(media.duration)
-    })
-  }
-
-  const vol = media.volume
-  all('[data-player-volume]').forEach((slider) => {
-    slider.value = vol
-  })
-  const iconKey = vol === 0 ? 'muted' : vol < 0.5 ? 'low' : 'high'
-  all('.vol-icon').forEach((icon) => {
-    if (icon.dataset.volumeState !== iconKey) {
-      icon.dataset.volumeState = iconKey
-      icon.innerHTML = VOLUME_ICONS[iconKey]
-    }
+  renderPlayerState({
+    paused: media.paused,
+    duration: media.duration,
+    currentTime: media.currentTime,
+    volume: media.volume,
+    track: playlist[currentTrackIndex],
   })
 }
 
 function playPause() {
-  if (!media) return
-  if (!playlist.length) return
+  if (!media || playlist.length === 0) return
   if (media.paused) {
-    setUserPaused(false)
+    store.setManuallyPaused(false)
     media.play()
   } else {
-    setUserPaused(true)
+    store.setManuallyPaused(true)
     media.pause()
   }
 }
 
 function nextTrack() {
   if (!media || playlist.length === 0) return
-  const next = (currentTrackIndex + 1) % playlist.length
-  setUserPaused(false)
-  loadTrack(next)
+  loadTrack(nextIndex(currentTrackIndex, playlist.length))
   media.play()
 }
 
 function prevTrack() {
   if (!media || playlist.length === 0) return
-  const prev = (currentTrackIndex - 1 + playlist.length) % playlist.length
-  setUserPaused(false)
-  loadTrack(prev)
+  loadTrack(prevIndex(currentTrackIndex, playlist.length))
   media.play()
 }
 
 function selectTrack(index) {
   if (!media || !playlist[index]) return
-  setUserPaused(false)
   loadTrack(index)
   media.play()
 }
@@ -498,6 +346,7 @@ function handleGlobalClick(e) {
   if (trackEl) {
     const index = Number(trackEl.dataset.trackIndex)
     if (Number.isFinite(index)) {
+      store.setManuallyPaused(false)
       selectTrack(index)
       if (trackEl.classList.contains('m-playlist-item')) closeMobilePlaylist()
     }
@@ -516,8 +365,10 @@ function handleGlobalClick(e) {
   if (action === 'toggle') {
     playPause()
   } else if (action === 'next') {
+    store.setManuallyPaused(false)
     nextTrack()
   } else if (action === 'prev') {
+    store.setManuallyPaused(false)
     prevTrack()
   } else if (action === 'playlist-modal') {
     openMobilePlaylist()
@@ -535,7 +386,7 @@ function handleGlobalClick(e) {
     } else {
       media.volume = lastVolume || DEFAULT_VOLUME
     }
-    localStorage.setItem(STORAGE_KEYS.volume, media.volume)
+    store.setVolume(media.volume)
     updateUI()
   } else if (action === 'playlist') {
     const container = actionEl.closest('.player-container')
@@ -566,8 +417,7 @@ function handleGlobalClick(e) {
 function handleGlobalInput(e) {
   if (!media) return
   if (e.target.matches('[data-player-volume]')) {
-    media.volume = Number(e.target.value)
-    localStorage.setItem(STORAGE_KEYS.volume, media.volume)
+    media.volume = store.setVolume(e.target.value)
     if (media.volume > 0) lastVolume = media.volume
     updateUI()
   }

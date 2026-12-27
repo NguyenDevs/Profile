@@ -4,13 +4,11 @@ import { getRedis } from '../lib/redis.js'
 import { logError } from '../lib/logger.js'
 import { scrapeProfileStats } from '../lib/tiktok/scraper.js'
 import { readCachedStats, writeCachedStats } from '../lib/tiktok/cache.js'
+import { isRateLimited } from '../lib/tiktok/rateLimit.js'
 import {
   FALLBACK_STATS,
-  REDIS_KEYS,
   REDIS_TIMEOUT_MS,
   STATS_REFRESH_AFTER_MS,
-  RATE_LIMIT_WINDOW_SECONDS,
-  RATE_LIMIT_MAX_REQUESTS,
 } from '../lib/tiktok/constants.js'
 
 const FRESH_CACHE_CONTROL = 's-maxage=21600, stale-while-revalidate=86400'
@@ -38,20 +36,6 @@ function getClientIp(req) {
     return forwarded.split(',')[0].trim()
   }
   return req.headers?.['x-real-ip'] || req.socket?.remoteAddress || ''
-}
-
-const RATE_LIMIT_SCRIPT =
-  "local current = redis.call('INCR', KEYS[1]) if current == 1 or redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end return current"
-
-async function isRateLimited(redis, ip) {
-  if (!redis || !ip) return false
-  const key = `${REDIS_KEYS.rateLimit}:${ip}`
-  const count = await withTimeout(
-    () => redis.eval(RATE_LIMIT_SCRIPT, [key], [String(RATE_LIMIT_WINDOW_SECONDS)]),
-    REDIS_TIMEOUT_MS,
-    'redis_ratelimit',
-  )
-  return Number(count) > RATE_LIMIT_MAX_REQUESTS
 }
 
 export default async function handler(req, res) {

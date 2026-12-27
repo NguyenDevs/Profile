@@ -42,6 +42,7 @@ or `npm run dev:vercel` after installing the CLI globally.
 | `npm run build` | Production build to `dist/` |
 | `npm run preview` | Preview the production build |
 | `npm run lint` | ESLint |
+| `npm test` | Unit tests (Node test runner) |
 
 ## Environment variables
 

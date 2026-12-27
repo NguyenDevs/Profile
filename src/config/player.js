@@ -4,6 +4,6 @@ export const DEFAULT_VOLUME = 0.5
     trackIndex: 'music_track_index',
     trackUrl: 'music_track_url',
     currentTime: 'music_current_time',
-    paused: 'music_paused',
+    paused: 'music_paused_v2',
     volume: 'music_volume',
   }

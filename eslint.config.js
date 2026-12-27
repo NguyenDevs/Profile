@@ -13,7 +13,7 @@ export default [
     },
   },
   {
-    files: ['api/**/*.js', 'lib/**/*.js', 'vite.config.js', 'eslint.config.js'],
+    files: ['api/**/*.js', 'lib/**/*.js', 'test/**/*.js', 'vite.config.js', 'eslint.config.js'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'module',

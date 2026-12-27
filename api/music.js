@@ -37,6 +37,11 @@ async function fetchTrack(url) {
   }
 }
 
+export function selectMusicCacheControl(results) {
+  const cacheable = results.length > 0 && results.every((result) => result.ok)
+  return cacheable ? LONG_CACHE : SHORT_CACHE
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET')
@@ -48,8 +53,7 @@ export default async function handler(req, res) {
     const urls = readUrls().slice(0, MAX_TRACKS)
     const results = await Promise.all(urls.map(fetchTrack))
     const tracks = results.map((result) => result.track)
-    const cacheable = results.length > 0 && results.every((result) => result.ok)
-    res.setHeader('Cache-Control', cacheable ? LONG_CACHE : SHORT_CACHE)
+    res.setHeader('Cache-Control', selectMusicCacheControl(results))
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.status(200).json(tracks)
   } catch (error) {
