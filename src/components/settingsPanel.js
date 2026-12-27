@@ -238,7 +238,7 @@ export function initSettingsPanel({ settings, onChange }) {
   const toggle = root.querySelector('.settings-toggle')
   const panel = root.querySelector('.settings-panel')
   const closeButton = root.querySelector('.settings-close')
-  const next = { ...settings }
+  const next = settings
 
   function commit(persist) {
     onChange({ ...next }, persist)
@@ -316,7 +316,7 @@ export function initMobileSettingsPanel({ settings, onChange }) {
   const overlay = root.querySelector('[data-settings-overlay]')
   const closeButton = root.querySelector('[data-settings-close]')
   const nav = document.getElementById('bottom-nav')
-  const next = { ...settings }
+  const next = settings
 
   function commit(persist) {
     onChange({ ...next }, persist)

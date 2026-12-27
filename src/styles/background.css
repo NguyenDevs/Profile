@@ -527,8 +527,10 @@ body.content-hidden .projects-container {
   display: none !important;
 }
 
-body.content-hidden .settings-ui {
-  display: grid !important;
+@media (min-width: 1025px) {
+  body.content-hidden .settings-ui {
+    display: grid !important;
+  }
 }
 
 .nav-settings {
