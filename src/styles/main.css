@@ -757,7 +757,6 @@ body {
 .link-icon--warm { background: linear-gradient(135deg, #1a1a2e, #16213e); }
 .link-icon--patreon { background: linear-gradient(135deg, #ff424d, #e0311a); }
 .link-icon--dark { background: #111; }
-.link-icon--shader { background: linear-gradient(135deg, #0d1b2a, #1b2838); }
 .link-icon--kofi { background: linear-gradient(135deg, #ff5f5f, #ff2020); }
 .link-icon img {
   position: relative;
