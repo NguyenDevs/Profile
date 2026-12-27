@@ -21,6 +21,35 @@ function findContent(root = document) {
   return null
 }
 
+function syncHeadMeta(doc) {
+  const metaSelectors = [
+    'meta[name="description"]',
+    'meta[property="og:title"]',
+    'meta[property="og:description"]',
+    'meta[property="og:url"]',
+    'meta[property="og:image"]',
+    'meta[property="og:image:width"]',
+    'meta[property="og:image:height"]',
+    'meta[property="og:image:alt"]',
+    'meta[name="twitter:card"]',
+    'meta[name="twitter:title"]',
+    'meta[name="twitter:description"]',
+    'meta[name="twitter:image"]',
+    'meta[name="twitter:image:alt"]',
+  ]
+  for (const selector of metaSelectors) {
+    const source = doc.head.querySelector(selector)
+    const target = document.head.querySelector(selector)
+    if (!source || !target) continue
+    target.setAttribute('content', source.getAttribute('content') || '')
+  }
+  const sourceCanonical = doc.head.querySelector('link[rel="canonical"]')
+  const targetCanonical = document.head.querySelector('link[rel="canonical"]')
+  if (sourceCanonical && targetCanonical) {
+    targetCanonical.setAttribute('href', sourceCanonical.getAttribute('href') || '')
+  }
+}
+
 function toFetchUrl(url) {
   const path = normalizePath(url)
   if (path === '/') return '/index.html'
@@ -131,6 +160,7 @@ export function loadPage(url, push) {
     .then((html) => {
       const doc = new DOMParser().parseFromString(html, 'text/html')
       document.title = doc.title
+      syncHeadMeta(doc)
 
       const newContent = findContent(doc)
       const liveContent = findContent()
