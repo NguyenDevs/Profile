@@ -392,8 +392,35 @@ function startAutoCollapse(delay = 2500) {
       document.body.classList.remove('mobile-player-expanded')
       const musicButton = document.getElementById('music-btn')
       if (musicButton) musicButton.setAttribute('aria-expanded', 'false')
+      return
     }
+
+    document.body.classList.remove('playlist-is-expanded', 'mobile-player-expanded')
   }, delay)
+}
+
+export function resetTransientPlayerUi() {
+  if (autoCollapseTimer) {
+    clearTimeout(autoCollapseTimer)
+    autoCollapseTimer = null
+  }
+  document.documentElement.classList.remove('measuring')
+  document.body.classList.remove('playlist-is-expanded', 'mobile-player-expanded')
+  all('.player-playlist.expanded').forEach((list) => list.classList.remove('expanded'))
+  const mobilePlayer = document.getElementById('mobile-music-player')
+  if (mobilePlayer) mobilePlayer.classList.remove('expanded')
+  const musicButton = document.getElementById('music-btn')
+  if (musicButton) musicButton.setAttribute('aria-expanded', 'false')
+  const modal = document.getElementById('mobile-playlist-modal')
+  if (modal) {
+    modal.classList.remove('active')
+    modal.setAttribute('aria-hidden', 'true')
+    modal.inert = true
+  }
+  if (!document.querySelector('.mobile-playlist-modal.active')) {
+    document.body.classList.remove('modal-is-open')
+    document.body.style.overflow = ''
+  }
 }
 
 function stopAutoCollapse() {
