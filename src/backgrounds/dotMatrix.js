@@ -169,6 +169,7 @@ export function createDotMatrixBackground() {
       if (state.onPointerDown) return
       state.musicTimer = 1.5
       state.onPointerDown = (event) => {
+        if (event.pointerType !== 'mouse') return
         if (event.button !== undefined && event.button !== 0) return
         spawnPulse(state, frame, event.clientX, event.clientY)
       }

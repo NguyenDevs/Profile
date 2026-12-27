@@ -70,7 +70,7 @@ function panelMarkup(settings) {
       <span>Color theme</span>
       <div class="theme-swatches">
         ${themeSwatches(settings.theme)}
-        <input type="color" class="theme-color-input${settings.theme === 'custom' ? ' active' : ''}" data-setting="customColor" value="${settings.customColor || '#a78bfa'}" title="Custom color" aria-label="Custom color">
+        <input type="color" class="theme-color-input${settings.theme === 'custom' ? ' active' : ''}" data-setting="customColor" value="#a78bfa" title="Custom color" aria-label="Custom color">
       </div>
     </div>
     <div class="settings-field">
@@ -110,6 +110,8 @@ function bindSettingsControls(root, next, commit) {
   const rgbInput = root.querySelector('[data-setting="rgbMode"]')
   const hideInput = root.querySelector('[data-setting="hideContent"]')
   const swatches = Array.from(root.querySelectorAll('.theme-swatch'))
+
+  customColorInput.value = /^#[0-9a-f]{6}$/i.test(next.customColor || '') ? next.customColor : '#a78bfa'
 
   function setDropdownOpen(open) {
     dropdown.classList.toggle('is-open', open)
@@ -236,7 +238,7 @@ export function initSettingsPanel({ settings, onChange }) {
   const toggle = root.querySelector('.settings-toggle')
   const panel = root.querySelector('.settings-panel')
   const closeButton = root.querySelector('.settings-close')
-  const next = { ...settings }
+  const next = settings
 
   function commit(persist) {
     onChange({ ...next }, persist)
@@ -244,11 +246,14 @@ export function initSettingsPanel({ settings, onChange }) {
 
   const controls = bindSettingsControls(root, next, commit)
 
+  panel.inert = true
+
   function setOpen(open) {
     root.classList.toggle('is-open', open)
     document.body.classList.toggle('settings-open', open)
     toggle.setAttribute('aria-expanded', String(open))
     panel.setAttribute('aria-hidden', String(!open))
+    panel.inert = !open
     if (!open) controls.closeDropdown()
   }
 
@@ -306,11 +311,12 @@ export function initMobileSettingsPanel({ settings, onChange }) {
     </div>
   `
   document.body.appendChild(root)
+  root.inert = true
 
   const overlay = root.querySelector('[data-settings-overlay]')
   const closeButton = root.querySelector('[data-settings-close]')
   const nav = document.getElementById('bottom-nav')
-  const next = { ...settings }
+  const next = settings
 
   function commit(persist) {
     onChange({ ...next }, persist)
@@ -321,6 +327,7 @@ export function initMobileSettingsPanel({ settings, onChange }) {
   function setOpen(open) {
     root.classList.toggle('active', open)
     root.setAttribute('aria-hidden', String(!open))
+    root.inert = !open
     toggle.setAttribute('aria-expanded', String(open))
     if (open) nav?.classList.remove('expanded')
     else controls.closeDropdown()

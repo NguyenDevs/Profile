@@ -15,43 +15,51 @@ import { accentColor, applyPalette, applyTheme, paletteFromHue } from './setting
 const RGB_INTERVAL_MS = 120
 const RGB_STEP = 1.5
 
+const SCENE_FACTORIES = {
+  ascii: createAsciiBackground,
+  flow: createFlowBackground,
+  network: createNetworkBackground,
+  grid: createGridBackground,
+  stars: createStarsBackground,
+  waves: createWavesBackground,
+  rain: createRainBackground,
+  topo: createTopoBackground,
+  hexpulse: createHexPulseBackground,
+  dotmatrix: createDotMatrixBackground,
+}
+
 export function createAppearance(initialSettings) {
   const cursor = createAuroraCursor()
   const textStrip = createTextStrip()
-  const ascii = createAsciiBackground()
-  const flow = createFlowBackground()
-  const network = createNetworkBackground()
-  const grid = createGridBackground()
-  const stars = createStarsBackground()
-  const waves = createWavesBackground()
-  const rain = createRainBackground()
-  const topo = createTopoBackground()
-  const hexPulse = createHexPulseBackground()
-  const dotMatrix = createDotMatrixBackground()
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const scenes = new Map()
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   let rgbTimer = null
   let rgbHue = 0
+  let activeStyle = initialSettings.backgroundStyle
+
+  function getScene(style) {
+    const factory = SCENE_FACTORIES[style]
+    if (!factory) return null
+    if (!scenes.has(style)) scenes.set(style, factory())
+    return scenes.get(style)
+  }
+
+  function setSceneColor(style, color) {
+    const scene = scenes.get(style)
+    if (scene) scene.setColor(color)
+  }
 
   function tickRgb() {
     if (document.hidden) return
     rgbHue = (rgbHue + RGB_STEP) % 360
     const palette = paletteFromHue(rgbHue)
     applyPalette(palette, 'rgb')
-    ascii.setColor(palette.accent3)
-    flow.setColor(palette.accent3)
-    network.setColor(palette.accent3)
-    stars.setColor(palette.accent3)
-    grid.setColor(palette.accent3)
-    waves.setColor(palette.accent3)
-    rain.setColor(palette.accent3)
-    topo.setColor(palette.accent3)
-    hexPulse.setColor(palette.accent3)
-    dotMatrix.setColor(palette.accent3)
+    setSceneColor(activeStyle, palette.accent3)
   }
 
   function startRgb() {
-    if (rgbTimer || reducedMotion) return
+    if (rgbTimer || reducedMotion.matches) return
     tickRgb()
     rgbTimer = setInterval(tickRgb, RGB_INTERVAL_MS)
   }
@@ -79,39 +87,29 @@ export function createAppearance(initialSettings) {
     document.documentElement.style.setProperty('--bg-intensity', String(settings.backgroundIntensity / 100))
     document.body.classList.toggle('bg-static', !settings.backgroundMotion)
 
-    if (settings.rgbMode && !reducedMotion) {
+    if (settings.rgbMode && !reducedMotion.matches) {
       startRgb()
     } else {
       stopRgb()
       applyTheme(settings.theme, settings.customColor)
-      ascii.setColor(accentColor())
-      flow.setColor(accentColor())
-      network.setColor(accentColor())
-      stars.setColor(accentColor())
-      grid.setColor(accentColor())
-      waves.setColor(accentColor())
-      rain.setColor(accentColor())
-      topo.setColor(accentColor())
-      hexPulse.setColor(accentColor())
-      dotMatrix.setColor(accentColor())
+      const color = accentColor()
+      scenes.forEach((_, style) => setSceneColor(style, color))
     }
 
     const style = settings.backgroundStyle
     const motion = settings.backgroundMotion
     const intensity = settings.backgroundIntensity / 100
+    const color = accentColor()
 
+    activeStyle = style
     cursor.setActive(style === 'aurora', motion)
     textStrip.setActive(style === 'aurora' && motion)
-    ascii.setActive(style === 'ascii', motion, intensity, accentColor())
-    flow.setActive(style === 'flow', motion, intensity, accentColor())
-    network.setActive(style === 'network', motion, intensity, accentColor())
-    grid.setActive(style === 'grid', motion, intensity, accentColor())
-    stars.setActive(style === 'stars', motion, intensity, accentColor())
-    waves.setActive(style === 'waves', motion, intensity, accentColor())
-    rain.setActive(style === 'rain', motion, intensity, accentColor())
-    topo.setActive(style === 'topo', motion, intensity, accentColor())
-    hexPulse.setActive(style === 'hexpulse', motion, intensity, accentColor())
-    dotMatrix.setActive(style === 'dotmatrix', motion, intensity, accentColor())
+
+    const nextScene = getScene(style)
+    scenes.forEach((scene, sceneStyle) => {
+      if (sceneStyle !== style) scene.setActive(false, motion, intensity, color)
+    })
+    if (nextScene) nextScene.setActive(true, motion, intensity, color)
   }
 
   apply(initialSettings)

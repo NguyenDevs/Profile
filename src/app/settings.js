@@ -1,35 +1,60 @@
 import { BACKGROUND_STYLES, DEFAULT_SETTINGS, SETTINGS_COOKIE, THEMES } from '../config/settings.js'
 
 const STYLE_VALUES = new Set(BACKGROUND_STYLES.map((style) => style.value))
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
 function readCookie(name) {
   const match = document.cookie.split('; ').find((row) => row.startsWith(`${name}=`))
   return match ? match.slice(name.length + 1) : null
 }
 
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value))
+}
+
+function boundedNumber(value, fallback) {
+  const num = Number(value)
+  if (!Number.isFinite(num)) return fallback
+  return clamp(num, 0, 100)
+}
+
+function sanitizeSettings(input) {
+  const source = input && typeof input === 'object' ? input : {}
+  const theme = source.theme === 'custom' || Object.prototype.hasOwnProperty.call(THEMES, source.theme)
+    ? source.theme
+    : DEFAULT_SETTINGS.theme
+  return {
+    theme,
+    customColor: HEX_COLOR.test(source.customColor) ? source.customColor.toLowerCase() : DEFAULT_SETTINGS.customColor,
+    rgbMode: typeof source.rgbMode === 'boolean' ? source.rgbMode : DEFAULT_SETTINGS.rgbMode,
+    backgroundStyle: STYLE_VALUES.has(source.backgroundStyle) ? source.backgroundStyle : DEFAULT_SETTINGS.backgroundStyle,
+    backgroundMotion: typeof source.backgroundMotion === 'boolean' ? source.backgroundMotion : DEFAULT_SETTINGS.backgroundMotion,
+    backgroundIntensity: boundedNumber(source.backgroundIntensity, DEFAULT_SETTINGS.backgroundIntensity),
+    glassStrength: boundedNumber(source.glassStrength, DEFAULT_SETTINGS.glassStrength),
+    glassTint: boundedNumber(source.glassTint, DEFAULT_SETTINGS.glassTint),
+    hideContent: typeof source.hideContent === 'boolean' ? source.hideContent : DEFAULT_SETTINGS.hideContent,
+  }
+}
+
 export function loadSettings() {
   const raw = readCookie(SETTINGS_COOKIE)
   if (!raw) return { ...DEFAULT_SETTINGS }
   try {
-    const stored = { ...DEFAULT_SETTINGS, ...JSON.parse(decodeURIComponent(raw)) }
-    if (!STYLE_VALUES.has(stored.backgroundStyle)) stored.backgroundStyle = DEFAULT_SETTINGS.backgroundStyle
-    return stored
+    return sanitizeSettings(JSON.parse(decodeURIComponent(raw)))
   } catch {
     return { ...DEFAULT_SETTINGS }
   }
 }
 
 export function saveSettings(settings) {
-  const value = encodeURIComponent(JSON.stringify(settings))
-  document.cookie = `${SETTINGS_COOKIE}=${value}; Path=/; Max-Age=31536000; SameSite=Lax`
-}
-
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value))
+  const value = encodeURIComponent(JSON.stringify(sanitizeSettings(settings)))
+  const secure = window.location.protocol === 'https:' ? ' Secure;' : ''
+  document.cookie = `${SETTINGS_COOKIE}=${value}; Path=/; Max-Age=31536000; SameSite=Lax;${secure}`
 }
 
 export function hexToRgb(hex) {
-  const normalized = hex.replace('#', '')
+  const safe = HEX_COLOR.test(hex) ? hex : DEFAULT_SETTINGS.customColor
+  const normalized = safe.replace('#', '')
   const full = normalized.length === 3 ? normalized.split('').map((char) => char + char).join('') : normalized
   const value = parseInt(full, 16)
   return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 }
@@ -60,7 +85,7 @@ function hslToRgb(hue, saturation, lightness) {
   const c = (1 - Math.abs(2 * lightness - 1)) * saturation
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
   const m = lightness - c / 2
-  let rgb = { r: 0, g: 0, b: 0 }
+  let rgb
   if (h < 60) rgb = { r: c, g: x, b: 0 }
   else if (h < 120) rgb = { r: x, g: c, b: 0 }
   else if (h < 180) rgb = { r: 0, g: c, b: x }
@@ -83,11 +108,12 @@ function toTriplet({ r, g, b }) {
 }
 
 export function paletteFromHex(hex) {
-  const rgb = hexToRgb(hex)
+  const safe = HEX_COLOR.test(hex) ? hex : DEFAULT_SETTINGS.customColor
+  const rgb = hexToRgb(safe)
   const { h, s, l } = rgbToHsl(rgb.r, rgb.g, rgb.b)
   return {
     label: 'Custom',
-    accent: hex,
+    accent: safe,
     accent2: toHex(hslToRgb(h, clamp(s, 0.5, 0.9), clamp(l * 0.55, 0.25, 0.5))),
     accent3: toHex(hslToRgb(h, clamp(s * 0.7, 0.4, 0.85), clamp(l + 0.22, 0.6, 0.88))),
     borderHover: `rgba(${toTriplet(rgb)}, 0.55)`,

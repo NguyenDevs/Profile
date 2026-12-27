@@ -38,6 +38,7 @@ export class YouTubeMedia extends EventTarget {
     this._id = null
     this._volume = 0.5
     this._pendingPlay = false
+    this._playWaiters = []
     this._timer = 0
     this._duration = 0
     this._current = 0
@@ -56,6 +57,12 @@ export class YouTubeMedia extends EventTarget {
 
   _emit(type) {
     this.dispatchEvent(new Event(type))
+  }
+
+  _settlePlay(result) {
+    const waiters = this._playWaiters
+    this._playWaiters = []
+    waiters.forEach((resolve) => resolve(result))
   }
 
   _startTimer() {
@@ -84,7 +91,7 @@ export class YouTubeMedia extends EventTarget {
           this._player = new window.YT.Player(this._host, {
             width: 2,
             height: 2,
-            playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, playsinline: 1, rel: 0 },
+            playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, playsinline: 1, rel: 0 },
             events: {
               onReady: () => {
                 this._ready = true
@@ -93,10 +100,6 @@ export class YouTubeMedia extends EventTarget {
                   this._player.setPlaybackQualityRange('tiny', 'tiny')
                 } catch {
                   // quality API unavailable
-                }
-                if (this._pendingPlay) {
-                  this._pendingPlay = false
-                  this._player.playVideo()
                 }
                 this._emit('loadedmetadata')
                 resolve(this._player)
@@ -111,6 +114,7 @@ export class YouTubeMedia extends EventTarget {
                   this._paused = false
                   this._startTimer()
                   this._emit('play')
+                  this._settlePlay(true)
                 } else if (event.data === state.PAUSED) {
                   this._paused = true
                   this._stopTimer()
@@ -119,7 +123,12 @@ export class YouTubeMedia extends EventTarget {
               },
               onError: () => {
                 this.error = true
+                this._paused = true
+                this._pendingPlay = false
+                this._stopTimer()
+                this._emit('pause')
                 this._emit('error')
+                this._settlePlay(false)
               },
             },
           })
@@ -139,9 +148,14 @@ export class YouTubeMedia extends EventTarget {
     this._current = 0
     this._duration = 0
     this._paused = true
-    this._ensurePlayer().then(() => {
-      this._player.loadVideoById(id)
-      this._startTimer()
+    this.error = null
+    this._ensurePlayer().then((player) => {
+      if (this._id !== id) return
+      player.cueVideoById(id)
+      if (this._pendingPlay) {
+        this._pendingPlay = false
+        player.playVideo()
+      }
     })
   }
 
@@ -172,19 +186,22 @@ export class YouTubeMedia extends EventTarget {
   }
 
   play() {
-    this._paused = false
-    this._pendingPlay = true
-    if (this._player && this._ready) {
+    this.error = null
+    if (this._player && this._ready && this._id) {
       this._pendingPlay = false
       this._player.playVideo()
     } else {
+      this._pendingPlay = true
       this._ensurePlayer()
     }
-    return Promise.resolve()
+    const result = new Promise((resolve) => {
+      this._playWaiters.push(resolve)
+    })
+    setTimeout(() => this._settlePlay(false), 8000)
+    return result
   }
 
   pause() {
-    this._paused = true
     this._pendingPlay = false
     if (this._player && this._player.pauseVideo) this._player.pauseVideo()
   }

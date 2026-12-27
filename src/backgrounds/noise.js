@@ -23,7 +23,7 @@ export function noise2(x, y) {
   return top + (bottom - top) * yf
 }
 
-export function fbm(x, y, octaves = 3) {
+function fbm(x, y, octaves = 3) {
   let value = 0
   let amplitude = 0.5
   let frequency = 1

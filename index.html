@@ -4,7 +4,7 @@
   <!-- ── Charset & Viewport ── -->
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
   <!-- ── Primary Meta ── -->
   <title>NGUYENDEVS — BIO</title>
@@ -20,24 +20,26 @@
   <link rel="manifest" href="/assets/favicon/site.webmanifest">
   <link rel="shortcut icon" href="/assets/favicon/favicon.ico">
   <meta name="msapplication-TileColor" content="#0b0b0f">
-  <meta name="theme-color" content="#0b0b0f">
 
   <!-- ── Open Graph ── -->
   <meta property="og:title"       content="NGUYENDEVS — PROFILE">
   <meta property="og:description" content="ごきげんよう. Member of MixelArt. For any discussion, please contact me via discord @NguyenDevs">
   <meta property="og:image"       content="https://www.nguyendevs.com/assets/images/og-image.png">
-  <meta property="og:image:width"  content="400">
-  <meta property="og:image:height" content="400">
+  <meta property="og:image:width"  content="640">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt"    content="NguyenDevs profile card">
   <meta property="og:url"         content="https://www.nguyendevs.com/">
   <meta property="og:type"        content="website">
   <meta property="og:site_name"   content="NguyenDevs Profile">
+  <meta property="og:locale"      content="en_US">
   <meta property="fb:app_id"      content="797683330612487">
 
   <!-- ── Twitter Card ── -->
-  <meta name="twitter:card"        content="summary_large_image">
+  <meta name="twitter:card"        content="summary">
   <meta name="twitter:title"       content="NGUYENDEVS — PROFILE">
   <meta name="twitter:description" content="ごきげんよう. Member of MixelArt. For any discussion, please contact me via discord @NguyenDevs">
   <meta name="twitter:image"       content="https://www.nguyendevs.com/assets/images/og-image.png">
+  <meta name="twitter:image:alt"   content="NguyenDevs profile card">
 
   <!-- ── Google Fonts ── -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -77,11 +79,11 @@
       <div class="cover">
         <img class="cover-img"
              src="/assets/images/cover.webp"
-             alt="Cover photo"
+             alt=""
              width="800"
              height="220"
              fetchpriority="high"
-             onerror="this.style.background='linear-gradient(135deg,#1a0533,#0d0d1a)';this.style.display='block'">
+             data-fallback-cover>
         <div class="cover-overlay" aria-hidden="true"></div>
         <div class="cover-grid"   aria-hidden="true"></div>
       </div>
@@ -95,7 +97,7 @@
                alt="NguyenDevs avatar"
                width="120"
                height="120"
-               onerror="this.src='/assets/images/og-image.png'">
+               data-fallback-src="/assets/images/og-image.png">
           <div class="avatar-status" title="Online" aria-label="Online"></div>
         </div>
         <h1 class="username">NGUYENDEVS</h1>
@@ -127,49 +129,47 @@
     </aside>
 
     <!-- Desktop Full Player -->
-    <div class="player-container">
+    <div class="player-container" data-player-root>
       <div class="player-info">
-        <div class="track-name" id="player-track-name">Select a track</div>
+        <div class="track-name" data-player-track>Select a track</div>
         <div class="track-time">
-          <span id="player-current-time">0:00</span> / <span id="player-duration">0:00</span>
+          <span data-player-current>0:00</span> / <span data-player-duration>0:00</span>
         </div>
       </div>
-      
-      <div class="player-progress" id="player-progress-container">
-        <div class="progress-bar" id="player-progress-bar"></div>
+
+      <div class="player-progress" data-player-progress>
+        <div class="progress-bar"></div>
       </div>
 
       <div class="player-controls">
         <div class="ctrl-group">
-          <button class="player-btn" id="player-prev" title="Previous">
+          <button type="button" class="player-btn" data-player-action="prev" title="Previous" aria-label="Previous track">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
           </button>
-          <button class="player-btn play-pause" id="player-play-pause" title="Play/Pause">
+          <button type="button" class="player-btn play-pause" data-player-action="toggle" title="Play/Pause" aria-label="Play or pause">
             <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
           </button>
-          <button class="player-btn" id="player-next" title="Next">
+          <button type="button" class="player-btn" data-player-action="next" title="Next" aria-label="Next track">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
           </button>
           <div class="volume-box">
-            <button class="player-btn mini-btn" id="player-mute" title="Mute/Unmute">
-              <svg id="vol-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+            <button type="button" class="player-btn mini-btn" data-player-action="mute" title="Mute/Unmute" aria-label="Mute or unmute">
+              <svg class="vol-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
             </button>
-            <input type="range" class="volume-slider" id="player-volume" min="0" max="1" step="0.01" value="0.5">
+            <input type="range" class="volume-slider" data-player-volume min="0" max="1" step="0.01" value="0.5" aria-label="Volume">
           </div>
         </div>
 
         <div class="ctrl-extra">
-          <button class="player-btn" id="player-toggle-playlist" title="Playlist">
+          <button type="button" class="player-btn" data-player-action="playlist" title="Playlist" aria-label="Toggle playlist">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
           </button>
         </div>
       </div>
 
-      <div class="player-playlist" id="player-playlist">
-        <div class="playlist-inner" id="player-playlist-inner">
-          <!-- Playlist items will be injected by JS -->
-        </div>
+      <div class="player-playlist">
+        <div class="playlist-inner"></div>
       </div>
     </div>
   </div>
@@ -178,12 +178,12 @@
   <main class="main-content">
     
     <!-- ── Links ── -->
-    <div class="section-label" aria-label="Useful Links">📎 Links</div>
+    <h2 class="section-label"><span aria-hidden="true">📎</span> Links</h2>
     <div class="links">
       <a class="link-card" id="link-mixelart-afdian" href="https://afdian.com/a/6TGESILA?tab=shop" target="_blank" rel="noopener noreferrer">
-        <div class="link-icon" style="background:linear-gradient(135deg,#1a1a2e,#16213e)">
-          <img src="/assets/link/mixel.webp" alt="MixelArt" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-          <div class="link-icon-fallback" style="display:none">🎭</div>
+        <div class="link-icon link-icon--warm">
+          <img src="/assets/link/mixel.webp" alt="MixelArt">
+          <div class="link-icon-fallback">🎭</div>
         </div>
         <div class="link-info">
           <div class="link-title">MixelArt YSM Model • Afdian</div>
@@ -193,9 +193,9 @@
       </a>
 
       <a class="link-card" id="link-mixelart-mcmodel" href="https://mcmodels.net/vendors/307/mixelart" target="_blank" rel="noopener noreferrer">
-        <div class="link-icon" style="background:linear-gradient(135deg,#1a1a2e,#16213e)">
-          <img src="/assets/link/mcmodel.webp" alt="MixelArt" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-          <div class="link-icon-fallback" style="display:none">🎭</div>
+        <div class="link-icon link-icon--warm">
+          <img src="/assets/link/mcmodel.webp" alt="MixelArt">
+          <div class="link-icon-fallback">🎭</div>
         </div>
         <div class="link-info">
           <div class="link-title">MixelArt MCModels</div>
@@ -205,9 +205,9 @@
       </a>
 
       <a class="link-card" id="link-mixelart-patreon" href="https://www.patreon.com/user?u=94643123" target="_blank" rel="noopener noreferrer">
-        <div class="link-icon" style="background:linear-gradient(135deg,#ff424d,#e0311a)">
-          <img src="/assets/link/patreon.webp" alt="Patreon" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-          <div class="link-icon-fallback" style="display:none">🎁</div>
+        <div class="link-icon link-icon--patreon">
+          <img src="/assets/link/patreon.webp" alt="Patreon">
+          <div class="link-icon-fallback">🎁</div>
         </div>
         <div class="link-info">
           <div class="link-title">MixelArt's Patreon</div>
@@ -217,9 +217,9 @@
       </a>
 
       <a class="link-card" id="link-mixelart-twitter" href="https://x.com/Equilibre256" target="_blank" rel="noopener noreferrer">
-        <div class="link-icon" style="background:#111">
-          <img src="/assets/link/twitterx.webp" alt="X" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-          <div class="link-icon-fallback" style="display:none">
+        <div class="link-icon link-icon--dark">
+          <img src="/assets/link/twitterx.webp" alt="X">
+          <div class="link-icon-fallback">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
           </div>
         </div>
@@ -231,9 +231,9 @@
       </a>
 
       <a class="link-card" id="link-ysm-discord" href="https://discord.gg/ysm-team" target="_blank" rel="noopener noreferrer">
-        <div class="link-icon" style="background:linear-gradient(135deg,#1a1a2e,#16213e)">
-          <img src="/assets/link/ysm.webp" alt="Discord" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-          <div class="link-icon-fallback" style="display:none">
+        <div class="link-icon link-icon--warm">
+          <img src="/assets/link/ysm.webp" alt="Discord">
+          <div class="link-icon-fallback">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03z"/></svg>
           </div>
         </div>
@@ -245,9 +245,9 @@
       </a>
 
       <a class="link-card" id="link-ysm-repo" href="https://github.com/Elaina69/Yes-Steve-Model-Repo" target="_blank" rel="noopener noreferrer">
-        <div class="link-icon" style="background:#111">
-          <img src="/assets/link/github.webp" alt="GitHub" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-          <div class="link-icon-fallback" style="display:none">
+        <div class="link-icon link-icon--dark">
+          <img src="/assets/link/github.webp" alt="GitHub">
+          <div class="link-icon-fallback">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
           </div>
         </div>
@@ -259,9 +259,9 @@
       </a>
 
       <a class="link-card" id="link-itt-shader" href="https://shrtlk.click/7XhbZ" target="_blank" rel="noopener noreferrer">
-        <div class="link-icon" style="background:linear-gradient(135deg,#0d1b2a,#1b2838)">
-          <img src="/assets/link/shader.webp" alt="ITT Shader" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-          <div class="link-icon-fallback" style="display:none">✨</div>
+        <div class="link-icon link-icon--shader">
+          <img src="/assets/link/shader.webp" alt="ITT Shader">
+          <div class="link-icon-fallback">✨</div>
         </div>
         <div class="link-info">
           <div class="link-title">Download ITT Shader</div>
@@ -271,12 +271,12 @@
       </a>
 
       <a class="link-card" id="link-kofi" href="https://ko-fi.com/nguyendevs" target="_blank" rel="noopener noreferrer">
-        <div class="link-icon" style="background:linear-gradient(135deg,#ff5f5f,#ff2020)">
-          <img src="/assets/link/kofi.webp" alt="Ko-fi" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-          <div class="link-icon-fallback" style="display:none">☕</div>
+        <div class="link-icon link-icon--kofi">
+          <img src="/assets/link/kofi.webp" alt="Ko-fi">
+          <div class="link-icon-fallback">☕</div>
         </div>
         <div class="link-info">
-          <div class="link-title">Buy me a cofee</div>
+          <div class="link-title">Buy me a coffee</div>
           <div class="link-sub">ko-fi.com/nguyendevs</div>
         </div>
         <div class="link-arrow" aria-hidden="true">→</div>
@@ -294,14 +294,14 @@
         <span class="tiktok-card__platform">TikTok</span>
       </div>
       <div class="tiktok-card__body">
-        <img class="tiktok-card__avatar" src="/assets/avatar/avatar.webp" alt="Avatar" onerror="this.src='/assets/images/og-image.png'">
+        <img class="tiktok-card__avatar" src="/assets/avatar/avatar.webp" alt="NguyenDevs TikTok avatar" data-fallback-src="/assets/images/og-image.png">
         <div class="tiktok-card__info">
           <div class="tiktok-card__name">Nguyên Dev</div>
           <div class="tiktok-card__handle">@nguyendevs</div>
-          <div class="tiktok-card__stats">
-            <div class="tiktok-stat"><span class="tiktok-stat__val" id="tt-followers">113.8K</span><span class="tiktok-stat__lbl">Followers</span></div>
+          <div class="tiktok-card__stats" id="tiktok-stats" aria-live="polite" aria-busy="true">
+            <div class="tiktok-stat"><span class="tiktok-stat__val is-loading" id="tt-followers">—</span><span class="tiktok-stat__lbl">Followers</span></div>
             <div class="tiktok-stat__sep"></div>
-            <div class="tiktok-stat"><span class="tiktok-stat__val" id="tt-likes">4.1M</span><span class="tiktok-stat__lbl">Likes</span></div>
+            <div class="tiktok-stat"><span class="tiktok-stat__val is-loading" id="tt-likes">—</span><span class="tiktok-stat__lbl">Likes</span></div>
           </div>
         </div>
       </div>
@@ -310,79 +310,77 @@
 
     <!-- Footer -->
     <footer class="bio-footer">
-      <p>Powered by <a href="#" target="_blank" rel="noopener noreferrer">NguyenDevs</a></p>
+      <p>Powered by <a href="https://github.com/NguyenDevs" target="_blank" rel="noopener noreferrer">NguyenDevs</a></p>
     </footer>
   </main>
 </div>
 
 <!-- ── Music Player ── -->
 <div class="music-player" id="mobile-music-player" aria-label="Music Player">
-  <audio id="bg-music" preload="auto"></audio>
-  
+  <audio id="bg-music" preload="none"></audio>
+
   <!-- Expanded Desktop Content -->
-  <div class="player-container mini-player-ui">
+  <div class="player-container mini-player-ui" data-player-root>
     <div class="player-info">
-      <div class="track-name" id="player-track-name">Select a track</div>
+      <div class="track-name" data-player-track>Select a track</div>
       <div class="track-time">
-        <span id="player-current-time">0:00</span> / <span id="player-duration">0:00</span>
+        <span data-player-current>0:00</span> / <span data-player-duration>0:00</span>
       </div>
     </div>
-    
-    <div class="player-progress" id="player-progress-container">
-      <div class="progress-bar" id="player-progress-bar"></div>
+
+    <div class="player-progress" data-player-progress>
+      <div class="progress-bar"></div>
     </div>
 
     <div class="player-controls">
       <div class="ctrl-group">
-        <button class="player-btn" id="player-prev" title="Previous">
+        <button type="button" class="player-btn" data-player-action="prev" title="Previous" aria-label="Previous track">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
         </button>
-        <button class="player-btn play-pause" id="player-play-pause" title="Play/Pause">
+        <button type="button" class="player-btn play-pause" data-player-action="toggle" title="Play/Pause" aria-label="Play or pause">
           <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
         </button>
-        <button class="player-btn" id="player-next" title="Next">
+        <button type="button" class="player-btn" data-player-action="next" title="Next" aria-label="Next track">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
         </button>
         <div class="volume-box">
-          <button class="player-btn mini-btn" id="player-mute" title="Mute/Unmute">
-            <svg id="vol-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+          <button type="button" class="player-btn mini-btn" data-player-action="mute" title="Mute/Unmute" aria-label="Mute or unmute">
+            <svg class="vol-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
           </button>
-          <input type="range" class="volume-slider" id="player-volume" min="0" max="1" step="0.01" value="0.5">
+          <input type="range" class="volume-slider" data-player-volume min="0" max="1" step="0.01" value="0.5" aria-label="Volume">
         </div>
       </div>
 
       <div class="ctrl-extra">
-        <button class="player-btn" id="player-toggle-playlist" title="Playlist">
+        <button type="button" class="player-btn" data-player-action="playlist" title="Playlist" aria-label="Toggle playlist">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         </button>
       </div>
     </div>
 
-    <div class="player-playlist" id="player-playlist">
-      <div class="playlist-inner" id="player-playlist-inner">
-        <!-- Playlist items will be injected by JS -->
-      </div>
+    <div class="player-playlist">
+      <div class="playlist-inner"></div>
     </div>
   </div>
 
   <div class="mobile-controls" id="mobile-controls">
-    <button class="mobile-ctrl" id="mobile-playlist" title="Playlist">
+    <button type="button" class="mobile-ctrl" data-player-action="playlist-modal" title="Playlist" aria-label="Open playlist">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
     </button>
-    <button class="mobile-ctrl" id="mobile-prev" title="Previous">
+    <button type="button" class="mobile-ctrl" data-player-action="prev" title="Previous" aria-label="Previous track">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
     </button>
-    <button class="mobile-ctrl play-pause" id="mobile-play-pause" title="Play/Pause">
+    <button type="button" class="mobile-ctrl play-pause" data-player-action="toggle" title="Play/Pause" aria-label="Play or pause">
       <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-      <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
     </button>
-    <button class="mobile-ctrl" id="mobile-next" title="Next">
+    <button type="button" class="mobile-ctrl" data-player-action="next" title="Next" aria-label="Next track">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
     </button>
   </div>
 
-  <button class="music-toggle playing" id="music-btn" aria-label="Toggle Music" title="Music Menu">
+  <button type="button" class="music-toggle muted" id="music-btn" aria-label="Toggle Music" title="Music Menu" aria-expanded="false">
     <div class="music-icon-wrap">
       <div class="music-waves" id="music-waves"><span></span><span></span><span></span></div>
       <svg class="icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -414,15 +412,15 @@
 </nav>
 
 <!-- ── Mobile Playlist Popup ── -->
-<div class="mobile-playlist-modal" id="mobile-playlist-modal" aria-hidden="true">
+<div class="mobile-playlist-modal" id="mobile-playlist-modal" aria-hidden="true" inert>
   <div class="modal-overlay" id="modal-overlay"></div>
-  <div class="modal-content">
+  <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="playlist-modal-title">
     <div class="modal-header">
       <div class="modal-header-info">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-        <h3>Playlist</h3>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <h3 id="playlist-modal-title">Playlist</h3>
       </div>
-      <button class="modal-close" id="close-playlist-modal" aria-label="Close">
+      <button type="button" class="modal-close" id="close-playlist-modal" data-player-action="close-modal" aria-label="Close">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>

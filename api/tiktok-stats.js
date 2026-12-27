@@ -1,46 +1,20 @@
-import { sendEmpty, sendJson } from '../lib/http.js'
+import { sendJson } from '../lib/http.js'
 import { withTimeout } from '../lib/timeout.js'
 import { getRedis } from '../lib/redis.js'
 import { logError } from '../lib/logger.js'
-import { getValidAccessToken } from '../lib/tiktok/oauth.js'
-import { fetchDisplayStats } from '../lib/tiktok/api.js'
 import { scrapeProfileStats } from '../lib/tiktok/scraper.js'
 import { readCachedStats, writeCachedStats } from '../lib/tiktok/cache.js'
 import {
   FALLBACK_STATS,
+  REDIS_KEYS,
   REDIS_TIMEOUT_MS,
-  TOKEN_FLOW_TIMEOUT_MS,
+  STATS_REFRESH_AFTER_MS,
+  RATE_LIMIT_WINDOW_SECONDS,
+  RATE_LIMIT_MAX_REQUESTS,
 } from '../lib/tiktok/constants.js'
 
 const FRESH_CACHE_CONTROL = 's-maxage=21600, stale-while-revalidate=86400'
 const STALE_CACHE_CONTROL = 's-maxage=3600'
-
-async function resolveLiveStats(redis) {
-  if (redis) {
-    try {
-      const accessToken = await withTimeout(
-        () => getValidAccessToken(redis),
-        TOKEN_FLOW_TIMEOUT_MS,
-        'tiktok_token',
-      )
-      if (accessToken) {
-        const stats = await fetchDisplayStats(accessToken)
-        return { ...stats, source: 'display_api' }
-      }
-    } catch (error) {
-      logError('tiktok.display_api', error)
-    }
-  }
-
-  try {
-    const stats = await scrapeProfileStats()
-    if (stats) return { ...stats, source: 'scraped' }
-  } catch (error) {
-    logError('tiktok.scrape', error)
-  }
-
-  return null
-}
 
 function statsPayload(stats, source, updatedAt) {
   return {
@@ -51,9 +25,39 @@ function statsPayload(stats, source, updatedAt) {
   }
 }
 
+function isFresh(cached) {
+  if (!cached || !cached.updatedAt) return false
+  const updated = Date.parse(cached.updatedAt)
+  if (!Number.isFinite(updated)) return false
+  return Date.now() - updated < STATS_REFRESH_AFTER_MS
+}
+
+function getClientIp(req) {
+  const forwarded = req.headers?.['x-forwarded-for']
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim()
+  }
+  return req.headers?.['x-real-ip'] || req.socket?.remoteAddress || ''
+}
+
+async function isRateLimited(redis, ip) {
+  if (!redis || !ip) return false
+  const key = `${REDIS_KEYS.rateLimit}:${ip}`
+  const count = await withTimeout(() => redis.incr(key), REDIS_TIMEOUT_MS, 'redis_ratelimit')
+  if (count === 1) {
+    await withTimeout(
+      () => redis.expire(key, RATE_LIMIT_WINDOW_SECONDS),
+      REDIS_TIMEOUT_MS,
+      'redis_ratelimit_expire',
+    )
+  }
+  return count > RATE_LIMIT_MAX_REQUESTS
+}
+
 export default async function handler(req, res) {
-  if (req.method === 'OPTIONS') {
-    sendEmpty(res, 204)
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET')
+    sendJson(res, { error: 'method_not_allowed' }, { status: 405 })
     return
   }
 
@@ -64,29 +68,56 @@ export default async function handler(req, res) {
     logError('tiktok.redis_init', error)
   }
 
-  const live = await resolveLiveStats(redis)
+  if (redis) {
+    try {
+      const limited = await isRateLimited(redis, getClientIp(req))
+      if (limited) {
+        sendJson(res, { error: 'rate_limited' }, { status: 429, cacheControl: 'no-store' })
+        return
+      }
+    } catch (error) {
+      logError('tiktok.ratelimit', error)
+    }
+  }
+
+  let cached = null
+  if (redis) {
+    try {
+      cached = await withTimeout(() => readCachedStats(redis), REDIS_TIMEOUT_MS, 'redis_cache_read')
+    } catch (error) {
+      logError('tiktok.cache_read', error)
+    }
+  }
+
+  if (cached && cached.followers > 0 && isFresh(cached)) {
+    sendJson(res, statsPayload(cached, 'cached', cached.updatedAt), { cacheControl: FRESH_CACHE_CONTROL })
+    return
+  }
+
+  let live = null
+  try {
+    live = await scrapeProfileStats()
+  } catch (error) {
+    logError('tiktok.scrape', error)
+  }
+
   if (live) {
+    let updatedAt = new Date().toISOString()
     if (redis) {
       try {
-        await withTimeout(() => writeCachedStats(redis, live), REDIS_TIMEOUT_MS, 'redis_cache_write')
+        const written = await withTimeout(() => writeCachedStats(redis, live), REDIS_TIMEOUT_MS, 'redis_cache_write')
+        if (written?.updatedAt) updatedAt = written.updatedAt
       } catch (error) {
         logError('tiktok.cache_write', error)
       }
     }
-    sendJson(res, statsPayload(live, live.source), { cacheControl: FRESH_CACHE_CONTROL })
+    sendJson(res, statsPayload(live, 'scraped', updatedAt), { cacheControl: FRESH_CACHE_CONTROL })
     return
   }
 
-  if (redis) {
-    try {
-      const cached = await withTimeout(() => readCachedStats(redis), REDIS_TIMEOUT_MS, 'redis_cache_read')
-      if (cached) {
-        sendJson(res, statsPayload(cached, 'cached', cached.updatedAt), { cacheControl: STALE_CACHE_CONTROL })
-        return
-      }
-    } catch (error) {
-      logError('tiktok.cache_read', error)
-    }
+  if (cached && cached.followers > 0) {
+    sendJson(res, statsPayload(cached, 'cached', cached.updatedAt), { cacheControl: STALE_CACHE_CONTROL })
+    return
   }
 
   sendJson(res, statsPayload(FALLBACK_STATS, 'fallback'), { cacheControl: STALE_CACHE_CONTROL })
