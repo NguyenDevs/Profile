@@ -236,7 +236,7 @@ body {
   will-change: transform;
 }
 .bg-text-strip-inner.active {
-  animation: crtFlicker 0.12s steps(3) infinite;
+  opacity: 1;
 }
 .bg-text-strip-shadow {
   font-size: 0.95em;
@@ -267,13 +267,6 @@ body {
   pointer-events: none;
   mix-blend-mode: overlay;
 }
-@keyframes crtFlicker {
-  0%   { opacity: 1; filter: brightness(1) contrast(1); }
-  30%  { opacity: 0.97; filter: brightness(1.02) contrast(0.98); }
-  60%  { opacity: 1; filter: brightness(0.98) contrast(1.01); }
-  100% { opacity: 0.98; filter: brightness(1.01) contrast(1); }
-}
-
 
 @media (max-width: 1024px) { html { scroll-behavior: auto !important; } }
 
@@ -481,8 +474,8 @@ body {
   position: absolute;
   bottom: 3px;
   right: 3px;
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
   background: var(--status-backdrop);
   border-radius: 50%;
   z-index: 2;
@@ -490,11 +483,10 @@ body {
 .avatar-status::before {
   content: '';
   position: absolute;
-  top: 50%;
-  left: 50%;
+  top: 3px;
+  left: 3px;
   width: var(--status-size);
   height: var(--status-size);
-  transform: translate(-50%, -50%);
   border-radius: 50%;
   z-index: 2;
 }
@@ -515,11 +507,13 @@ body {
   background: var(--status-color);
 }
 .avatar-status[data-status="dnd"]::before {
-  background:
-    radial-gradient(circle at 22% 50%, var(--status-backdrop) 0 1.2px, transparent 1.3px),
-    radial-gradient(circle at 78% 50%, var(--status-backdrop) 0 1.2px, transparent 1.3px),
-    linear-gradient(var(--status-backdrop), var(--status-backdrop)) center / 7.5px 2.4px no-repeat,
-    var(--status-color);
+  background: var(--status-color);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cmask id='m'%3E%3Crect width='14' height='14' fill='%23fff'/%3E%3Crect x='1.9' y='5.8' width='10.2' height='2.4' rx='1.2' fill='%23000'/%3E%3C/mask%3E%3Ccircle cx='7' cy='7' r='7' fill='%23fff' mask='url(%23m)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cmask id='m'%3E%3Crect width='14' height='14' fill='%23fff'/%3E%3Crect x='1.9' y='5.8' width='10.2' height='2.4' rx='1.2' fill='%23000'/%3E%3C/mask%3E%3Ccircle cx='7' cy='7' r='7' fill='%23fff' mask='url(%23m)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 .avatar-status[data-status="offline"]::before {
   background: transparent;
@@ -1015,8 +1009,6 @@ body {
   font-size: 0.72rem;
   color: var(--muted);
   letter-spacing: 0.06em;
-  content-visibility: auto;
-  contain-intrinsic-size: 60px;
 }
 .bio-footer a {
   color: var(--accent);
@@ -2242,8 +2234,8 @@ body.is-mobile .music-toggle {
     align-items: center;
     text-align: center;
     background: rgba(255, 255, 255, 0.02);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     border: 1px solid rgba(255, 255, 255, 0.05);
     box-shadow: 0 10px 30px rgba(0,0,0,0.15);
     transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.5s ease;

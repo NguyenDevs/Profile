@@ -233,14 +233,15 @@ body.loaded .projects-container {
 @media (max-width: 768px) {
   .gradient-bg .gradients-container {
     opacity: 0.35;
+    filter: blur(30px) saturate(1.05);
   }
 
   .link-card,
   .tiktok-card,
   .project-card {
     background: rgba(16, 15, 22, 0.92);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 20px rgba(0, 0, 0, 0.35);
   }
 }
